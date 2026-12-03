@@ -23,7 +23,7 @@ final class Overlay {
 
     func showTranscribing() {
         show(text: NSAttributedString(string: L("Transcribing…"), attributes: [.foregroundColor: NSColor.labelColor]),
-             color: .secondaryLabelColor, pulse: false, meter: false)
+             color: .controlAccentColor, pulse: true, meter: false)
     }
 
     func hide() {

@@ -27,6 +27,8 @@ final class Engine {
     private var toChild: FileHandle?
     private var fromChild: FileHandle?
     private var idleTimer: DispatchSourceTimer?   // solo en el hilo principal
+    private var parts: [String] = []              // texto de los tramos ya transcritos (solo en `queue`)
+    private var segmentFailed = false             // algún tramo falló: hay que transcribir todo (solo en `queue`)
 
     // MARK: API
 
@@ -37,17 +39,44 @@ final class Engine {
         queue.async { _ = self.ensureRunning() }
     }
 
-    /// Transcribe en segundo plano y devuelve el texto en el hilo principal.
-    func transcribe(_ pcm: [Float], language: String, completion: @escaping (String?) -> Void) {
+    // MARK: Por tramos (transcribir mientras se habla)
+
+    /// Transcribe en segundo plano un tramo ya cerrado (cortado en una pausa) del dictado en curso.
+    func feed(_ segment: [Float], language: String) {
+        touch()
+        queue.async {
+            guard !self.segmentFailed else { return }
+            if let text = self.request(segment, language) { self.parts.append(text) } else { self.segmentFailed = true }
+        }
+    }
+
+    /// Cierra el dictado: transcribe lo que falta y une los tramos. Si algún tramo falló, transcribe `all`
+    /// de golpe. Devuelve el texto en el hilo principal.
+    func finish(rest: [Float], all: [Float], language: String, completion: @escaping (String?) -> Void) {
         cancelIdle()
         touch()
         queue.async {
-            let text = self.request(pcm, language)
+            var text: String?
+            if !self.segmentFailed,
+               let last = rest.count < 16000 * 3 / 10 ? "" : self.request(rest, language) {
+                text = (self.parts + [last]).filter { !$0.isEmpty }.joined(separator: " ")
+            }
+            self.parts = []
+            self.segmentFailed = false
+            if text == nil { text = self.request(all, language) }
             DispatchQueue.main.async {
                 self.touch()
                 self.scheduleIdle()
                 completion(text)
             }
+        }
+    }
+
+    /// Descarta el dictado en curso (Esc).
+    func cancelStream() {
+        queue.async {
+            self.parts = []
+            self.segmentFailed = false
         }
     }
 
@@ -132,7 +161,12 @@ final class Engine {
 
     private func request(_ pcm: [Float], _ language: String) -> String? {
         guard ensureRunning(), let w = toChild, let r = fromChild else { return nil }
+        do { try w.write(contentsOf: Self.audioMessage(pcm, language)) } catch { stopProcess(); return nil }
+        return readReply(r)
+    }
 
+    /// Petición en el formato que espera `silbo-engine`.
+    private static func audioMessage(_ pcm: [Float], _ language: String) -> Data {
         let lang = Array(language.utf8)
         var req = Data()
         var langLen = UInt32(lang.count).littleEndian
@@ -141,8 +175,10 @@ final class Engine {
         req.append(contentsOf: lang)
         withUnsafeBytes(of: &count) { req.append(contentsOf: $0) }
         pcm.withUnsafeBytes { req.append(contentsOf: $0) }
+        return req
+    }
 
-        do { try w.write(contentsOf: req) } catch { stopProcess(); return nil }
+    private func readReply(_ r: FileHandle) -> String? {
         guard let head = readExact(r, 4) else { stopProcess(); return nil }
         let len = Int(head.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }.littleEndian)
         guard len > 0, len < 1 << 20, let body = readExact(r, len) else { return nil }

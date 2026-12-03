@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKey: HotKey?
     private var escKey: HotKey?   // solo registrado mientras se graba
     private var busy = false
+    private var segmenter = Segmenter()
 
     private let stateItem = NSMenuItem()
     private let toggleItem = NSMenuItem()
@@ -142,6 +143,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             do {
                 self.engine.warmUp()
                 self.recorder.onLevel = { [weak self] level in self?.overlay.push(level: level) }
+                let lang = self.language
+                self.segmenter = Segmenter()
+                self.recorder.onChunk = { [weak self] chunk in
+                    guard let self, let segment = self.segmenter.add(chunk) else { return }
+                    self.engine.feed(segment, language: lang)
+                }
                 try self.recorder.start()
                 self.setIcon("mic.fill")
                 self.statusItem.button?.contentTintColor = .systemRed
@@ -155,14 +162,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func end() {
         guard recorder.isRecording else { return }
-        let pcm = recorder.stop()
+        overlay.showTranscribing()   // antes de nada: que se vea al instante que hemos dejado de escuchar
+        let (pcm, unsent) = recorder.stop()
+        let rest = segmenter.take() + unsent
         escKey = nil
         statusItem.button?.contentTintColor = nil
-        guard pcm.count > 16000 * 3 / 10 else { setIcon("mic"); overlay.hide(); return }   // < 0,3 s: ignorar
+        guard pcm.count > 16000 * 3 / 10 else {   // < 0,3 s: ignorar
+            setIcon("mic"); overlay.hide(); engine.cancelStream(); engine.scheduleIdle(); return
+        }
         busy = true
         setIcon("ellipsis")
-        overlay.showTranscribing()
-        engine.transcribe(pcm, language: language) { [weak self] text in
+        engine.finish(rest: rest, all: pcm, language: language) { [weak self] text in
             guard let self else { return }
             self.busy = false
             self.setIcon("mic")
@@ -176,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func cancel() {
         guard recorder.isRecording else { return }
         _ = recorder.stop()
+        engine.cancelStream()
         escKey = nil
         statusItem.button?.contentTintColor = nil
         setIcon("mic")
