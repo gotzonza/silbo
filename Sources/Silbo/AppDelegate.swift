@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
-        setIcon("mic")
+        setIcon(.idle)
         signal(SIGPIPE, SIG_IGN)   // escribir a un motor muerto no debe matar la app
         registerHotKey()
         let nc = NotificationCenter.default
@@ -126,10 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleFromMenu() { recorder.isRecording ? end() : begin() }
 
-    private func setIcon(_ name: String) {
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Silbo")
-        img?.isTemplate = true
-        statusItem.button?.image = img
+    private func setIcon(_ icon: StatusIcon) {
+        statusItem.button?.image = icon.image
     }
 
     // MARK: Dictado
@@ -150,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.engine.feed(segment, language: lang)
                 }
                 try self.recorder.start()
-                self.setIcon("mic.fill")
+                self.setIcon(.recording)
                 self.statusItem.button?.contentTintColor = .systemRed
                 self.overlay.showListening()
                 let esc = HotKey(keyCode: kVK_Escape, modifiers: 0)
@@ -168,14 +166,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         escKey = nil
         statusItem.button?.contentTintColor = nil
         guard pcm.count > 16000 * 3 / 10 else {   // < 0,3 s: ignorar
-            setIcon("mic"); overlay.hide(); engine.cancelStream(); engine.scheduleIdle(); return
+            setIcon(.idle); overlay.hide(); engine.cancelStream(); engine.scheduleIdle(); return
         }
         busy = true
-        setIcon("ellipsis")
+        setIcon(.busy)
         engine.finish(rest: rest, all: pcm, language: language) { [weak self] text in
             guard let self else { return }
             self.busy = false
-            self.setIcon("mic")
+            self.setIcon(.idle)
             self.overlay.hide()
             guard let text, !text.isEmpty else { return }
             if !Paster.paste(text) { self.flash(L("Copied: grant Accessibility access to paste")) }
@@ -189,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.cancelStream()
         escKey = nil
         statusItem.button?.contentTintColor = nil
-        setIcon("mic")
+        setIcon(.idle)
         overlay.hide()
         engine.scheduleIdle()
     }

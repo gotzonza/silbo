@@ -46,5 +46,5 @@ cp -R build/Silbo.app "$DEST/"
 # 5. Abrir
 step "Opening Silbo"
 open "$DEST/Silbo.app"
-printf '\nDone! Look for the mic icon in the menu bar.\n'
+printf '\nDone! Look for the Silbo icon in the menu bar.\n'
 printf 'On first use, allow Microphone (to record) and Accessibility (to paste) access.\n'
