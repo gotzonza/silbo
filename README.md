@@ -61,11 +61,6 @@ keeps it in memory while you actually use it.
 
 Requires an Apple Silicon Mac with macOS 14 or later.
 
-### Download
-
-Get **Silbo-x.y.z.dmg** from the [latest release](https://github.com/gotzonza/silbo/releases/latest),
-open it and drag Silbo to Applications. The app is signed and notarized by Apple.
-
 ### With Claude Code
 
 Ask it: *"Install https://github.com/gotzonza/silbo"*. It will clone the repo and run `./install.sh`.
