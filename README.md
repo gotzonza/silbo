@@ -14,6 +14,7 @@
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device" src="https://img.shields.io/badge/audio-never%20leaves%20your%20Mac-2ea44f">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
 ---
@@ -102,3 +103,8 @@ swift build -c release
 
 Speech recognition by [Whistle](https://huggingface.co/Cactus-Compute/whistle) and the
 [Cactus](https://huggingface.co/Cactus-Compute/cactus) runtime by Cactus Compute (Apache 2.0).
+
+## License
+
+Silbo is released under the [MIT License](LICENSE). The bundled Cactus runtime (`vendor/cactus`) and the
+Whistle model keep their own Apache 2.0 license.
