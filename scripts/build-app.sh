@@ -18,6 +18,9 @@ cp models/whistle.cact "$APP/Contents/Resources/whistle.cact"
 strip -x "$APP/Contents/MacOS/Silbo" "$APP/Contents/MacOS/silbo-engine"
 SIGN_ID="${SIGN_ID:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}"
 echo "Firmando con: ${SIGN_ID:-ad hoc}"
-codesign --force --sign "${SIGN_ID:--}" --identifier dev.silbo.Silbo.engine "$APP/Contents/MacOS/silbo-engine"
-codesign --force --sign "${SIGN_ID:--}" --identifier dev.silbo.Silbo "$APP"
+# RELEASE=1 (lo usa scripts/release.sh): hardened runtime + sello de tiempo, requisitos para notarizar.
+EXTRA=()
+[[ "${RELEASE:-0}" == 1 ]] && EXTRA=(--options runtime --timestamp)
+codesign --force --sign "${SIGN_ID:--}" ${EXTRA[@]+"${EXTRA[@]}"} --identifier dev.silbo.Silbo.engine "$APP/Contents/MacOS/silbo-engine"
+codesign --force --sign "${SIGN_ID:--}" ${EXTRA[@]+"${EXTRA[@]}"} --entitlements Resources/Silbo.entitlements --identifier dev.silbo.Silbo "$APP"
 echo "OK -> $APP ($(du -sh "$APP" | cut -f1))"

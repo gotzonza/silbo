@@ -59,7 +59,20 @@ keeps it in memory while you actually use it.
 
 ## Install
 
-Requires macOS 14+, Apple Silicon and Swift 6 (Xcode or `xcode-select --install`).
+Requires an Apple Silicon Mac with macOS 14 or later.
+
+### Download
+
+Get **Silbo-x.y.z.dmg** from the [latest release](https://github.com/gotzonza/silbo/releases/latest),
+open it and drag Silbo to Applications. The app is signed and notarized by Apple.
+
+### With Claude Code
+
+Ask it: *"Install https://github.com/gotzonza/silbo"*. It will clone the repo and run `./install.sh`.
+
+### From source
+
+Needs Swift 6: Xcode, or just the Command Line Tools (`xcode-select --install`).
 
 ```sh
 git clone https://github.com/gotzonza/silbo.git && cd silbo && ./install.sh
@@ -79,6 +92,10 @@ SIGN_ID=<certificate hash> ./scripts/build-app.sh
 
 Signing with a stable certificate (the script picks your first "Apple Development" one) keeps the
 Accessibility permission across rebuilds; without one it signs ad hoc and you'll need to grant it again.
+
+To publish a release (Developer ID signing, notarization, DMG and GitHub release), bump
+`CFBundleShortVersionString` in `Resources/Info.plist` and run `./scripts/release.sh`. The script header
+lists the one-time setup.
 
 To try the model without the app:
 
