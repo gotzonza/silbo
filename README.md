@@ -56,23 +56,28 @@ keeps it in memory while you actually use it.
 | Model loaded | 21 MB | 42 MB |
 | While transcribing (peak) | 38 MB | 59 MB |
 
-## Build
+## Install
 
-Requires macOS 14+, Apple Silicon and Swift 6.
+Requires macOS 14+, Apple Silicon and Swift 6 (Xcode or `xcode-select --install`).
 
 ```sh
-# 1. Download the model (16.9 MB)
-huggingface-cli download Cactus-Compute/whistle whistle.cact --local-dir models
-
-# 2. Build the app bundle -> build/Silbo.app
-./scripts/build-app.sh            # or: SIGN_ID=<certificate hash> ./scripts/build-app.sh
-
-# 3. Run it
-open build/Silbo.app
+git clone https://github.com/gotzonza/silbo.git && cd silbo && ./install.sh
 ```
 
+The script downloads the model (17 MB, checksum verified), builds the app, copies it to
+`/Applications` and opens it. Run it again to update.
+
 On first use macOS asks for **Microphone** access (to record) and **Accessibility** access (to paste).
-Signing with a stable certificate keeps the Accessibility permission across rebuilds.
+
+### Development
+
+```sh
+./scripts/build-app.sh            # build only -> build/Silbo.app
+SIGN_ID=<certificate hash> ./scripts/build-app.sh
+```
+
+Signing with a stable certificate (the script picks your first "Apple Development" one) keeps the
+Accessibility permission across rebuilds; without one it signs ad hoc and you'll need to grant it again.
 
 To try the model without the app:
 
@@ -90,6 +95,7 @@ swift build -c release
 | `Sources/silbo-probe` | CLI to measure memory and transcribe a WAV file |
 | `Sources/CCactus` | Minimal C bridge to `libcactus` |
 | `vendor/cactus` | `libcactus.a` 4.2.2 (macOS arm64) + header + license |
+| `install.sh` | One-step install: model download, build, copy to /Applications |
 | `scripts/` | App bundle build and icon generator |
 
 ## Credits
