@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "version": "4.2.2",
+  "api": "cactus",
+  "source_commit": "c5cd318b12aa2aa18192977a0b4ebccc70772e2d",
+  "platforms": [
+    "macos-arm64",
+    "linux-x86_64",
+    "linux-arm64",
+    "linux-armv7",
+    "linux-riscv64",
+    "linux-mipsel",
+    "windows-x86_64",
+    "windows-arm64",
+    "android-arm64",
+    "android-armv7",
+    "android-riscv64",
+    "ios-arm64",
+    "ios-sim-arm64",
+    "watchos-arm64",
+    "tvos-arm64",
+    "wasm",
+    "wasm-component"
+  ],
+  "wheel_tags": [
+    "macosx_11_0_arm64",
+    "macosx_11_0_x86_64",
+    "manylinux2014_aarch64",
+    "manylinux2014_x86_64",
+    "musllinux_1_2_aarch64",
+    "musllinux_1_2_x86_64",
+    "win_amd64",
+    "win_arm64"
+  ],
+  "files": {
+    "LICENSE": {
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "android-arm64/cactus": {
+      "size": 1813464,
+      "sha256": "8df94ba378e0e96a1cbaf731df799d367867f7187c8c65e92116a9cc3dba3438"
+    },
+    "android-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "android-arm64/libcactus.a": {
+      "size": 3455054,
+      "sha256": "c46f6455475f7af2c03490ad4f2723f5fe928c90096e1b23aaec4b00493b59ea"
+    },
+    "android-armv7/cactus": {
+      "size": 1138704,
+      "sha256": "f81c96491421cfb891f5c1f94b5860666f30b2ab7d07431d20e1fdd81ee399cd"
+    },
+    "android-armv7/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "android-armv7/libcactus.a": {
+      "size": 2839422,
+      "sha256": "6b7b8f83accc93ddf8ab9ae13871259f325bdaf131a01dd1369d540083434be5"
+    },
+    "android-riscv64/cactus": {
+      "size": 2017832,
+      "sha256": "b31c68896f357ced460839094855e1d0ea0eb9091cd657e25cf331ae69b2e76d"
+    },
+    "android-riscv64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "android-riscv64/libcactus.a": {
+      "size": 8304226,
+      "sha256": "264051a85eba72bae2a430cf1e30995bc55e3493fa39d4bdc6a99b5ccc611184"
+    },
+    "ios-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "ios-arm64/libcactus.a": {
+      "size": 2309184,
+      "sha256": "af29815a0518dfe1ec792dfc99fcadc8dc64eb2ba7d2648648f58b8d5d6324a4"
+    },
+    "ios-sim-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "ios-sim-arm64/libcactus.a": {
+      "size": 2367840,
+      "sha256": "4c1603c6a692ff7de41a3e62ba28ea0b8ba67f04f79132b53c891f4971606259"
+    },
+    "linux-arm64/cactus": {
+      "size": 1647680,
+      "sha256": "8091281af441f5c3b8dfa284a5b68df42ed92bb46628d14d2b5d5c6ba7352fee"
+    },
+    "linux-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "linux-arm64/libcactus.a": {
+      "size": 3246932,
+      "sha256": "bf2e51e8bd31376b86486d815f897cf5b6a2d72dd04ca65d6e1fbfb66e4c6b89"
+    },
+    "linux-armv7/cactus": {
+      "size": 1472716,
+      "sha256": "6babf63928f07a31c8c8d4382c498c7de168bff885907d588720ba7879a33895"
+    },
+    "linux-armv7/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "linux-armv7/libcactus.a": {
+      "size": 3026878,
+      "sha256": "ed88897cd77e1250f562cb3e4101442d453c6524c55fc4c8b094dff8b6abb6df"
+    },
+    "linux-mipsel/cactus": {
+      "size": 2083752,
+      "sha256": "f33e80e8c286401b8551055cc3aa04457e432b72199c422d391be6c612101bf7"
+    },
+    "linux-mipsel/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "linux-mipsel/libcactus.a": {
+      "size": 2884818,
+      "sha256": "76cf1c229a910f574325088313d18b9e333c4c4b7dcd9989d551a2e471d51c7f"
+    },
+    "linux-riscv64/cactus": {
+      "size": 1440968,
+      "sha256": "939db6dd49db615dc2e19424d6eebb16c96945f3fcdccc719ab39136f5ba9228"
+    },
+    "linux-riscv64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "linux-riscv64/libcactus.a": {
+      "size": 3246082,
+      "sha256": "22186f16bf2dc651ea60c1619f2a523840300a8a84f3bdc5d5f1a269b31a8e4f"
+    },
+    "linux-x86_64/cactus": {
+      "size": 1774496,
+      "sha256": "30b8a3b8590b44ab7fe54424eff9e187f3ba73c5bc73e1784019063bec52cc65"
+    },
+    "linux-x86_64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "linux-x86_64/libcactus.a": {
+      "size": 3476298,
+      "sha256": "293170536a490f556aceb51834244d88572366236c7bc8554af1523f6a1b9b63"
+    },
+    "macos-arm64/cactus": {
+      "size": 1256712,
+      "sha256": "a1680ee20de1bb0b21d0bd8a61c6c4de417f273541f495c105c117cee9dba074"
+    },
+    "macos-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "macos-arm64/libcactus.a": {
+      "size": 2369552,
+      "sha256": "752bbc33ebe4ddf0028d0aaec20f006800c79f90e96248aa888017823f4870d5"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-macosx_11_0_arm64.whl": {
+      "size": 824396,
+      "sha256": "093fc9d88ca1794d10a6e8e50435d013e2e18c25be571bdbda3da822a886c5a2"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-macosx_11_0_x86_64.whl": {
+      "size": 873420,
+      "sha256": "add603876b4ece34ec82ddc03c08d6f3514f927345f7b29347548e2215b7e2ad"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-manylinux2014_aarch64.whl": {
+      "size": 937998,
+      "sha256": "835f97473f618e9c78d0453c71bada103aa67cdae5f7b12b425414cf8e8bed7d"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-manylinux2014_x86_64.whl": {
+      "size": 977019,
+      "sha256": "b4dd0d35c755825046cb35590f340d55acdae2b1521dccc571349049446a5944"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-musllinux_1_2_aarch64.whl": {
+      "size": 937660,
+      "sha256": "f36703126b7220f546512294cc70b0ca54957570fb0a75cc3a7eec93f3cc8187"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-musllinux_1_2_x86_64.whl": {
+      "size": 978198,
+      "sha256": "6c4081d150936f34001eac66697b73fa6d281dcb132a077031995424e4527c71"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-win_amd64.whl": {
+      "size": 980129,
+      "sha256": "cedadc582783275ca081971b3d83881bb4636d6e22e6c6311d4f37172f5ff4e2"
+    },
+    "python/cactus_runtime-4.2.2-py3-none-win_arm64.whl": {
+      "size": 890974,
+      "sha256": "5d5dbb545690ca4860c9c682ceb5c13b91172f0d004a9455db483d79a22f8e92"
+    },
+    "tvos-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "tvos-arm64/libcactus.a": {
+      "size": 2309360,
+      "sha256": "b7e931ea64b2640eec6f7ff04746e2d3cf557ebbff455df6272b4cce65deb550"
+    },
+    "wasm/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "wasm/cactus.js": {
+      "size": 62319,
+      "sha256": "5c86183d227d5a4a82f7cc80079fff3d85543841c7086a357953218a4a7f0912"
+    },
+    "wasm/cactus.wasm": {
+      "size": 1409412,
+      "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
+    },
+    "wasm-component/cactus.component.wasm": {
+      "size": 4829818,
+      "sha256": "33d527c89273b76b02476ea5bcc10e5b55701ccc81140f57f2a3f19868af3bc8"
+    },
+    "wasm-component/cactus.wit": {
+      "size": 527,
+      "sha256": "75b710e04228732e7ad3aca3af666bf1023fc8b59f472dc3adb85cfcc8daa90d"
+    },
+    "watchos-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "watchos-arm64/libcactus.a": {
+      "size": 4732160,
+      "sha256": "45824374535827384fb3007ac0aa63371609d4a310bfc2aa0ad7a746d111654b"
+    },
+    "windows-arm64/cactus.exe": {
+      "size": 1530368,
+      "sha256": "ea32d855dad7ae96f48c21957e94a13249c1bfeedcfd1ed0a8886ae74ffe8af3"
+    },
+    "windows-arm64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "windows-arm64/libcactus.a": {
+      "size": 3378930,
+      "sha256": "67a4b0f37a7ce18bcace8085e624010887c7c12ae996856b3d629de2ecbe8ab8"
+    },
+    "windows-x86_64/cactus.exe": {
+      "size": 1763328,
+      "sha256": "eef92889cf994f9408ae62fbe1a968a52087dad539a8447a0e433dabab49abdd"
+    },
+    "windows-x86_64/cactus.h": {
+      "size": 1878,
+      "sha256": "79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b"
+    },
+    "windows-x86_64/libcactus.a": {
+      "size": 3728808,
+      "sha256": "04ae67ce862fbace794087689d8fb8d6e1b28a36cabf3eada39948cc3c902c4d"
+    }
+  }
+}

@@ -1,0 +1,196 @@
+import AppKit
+import Carbon.HIToolbox
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let engine = Engine()
+    private let recorder = Recorder()
+    private let overlay = Overlay()
+    private var hotKey: HotKey?
+    private var escKey: HotKey?   // solo registrado mientras se graba
+    private var busy = false
+
+    private let stateItem = NSMenuItem()
+    private let toggleItem = NSMenuItem()
+    private let memoryItem = NSMenuItem()
+    private let loginItem = NSMenuItem()
+    private let cancelItem = NSMenuItem()
+    private let languageMenu = NSMenu()
+    private lazy var settingsWindow = SettingsWindow()
+
+    private var language: String {
+        get { Settings.language }
+        set { Settings.language = newValue }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMenu()
+        setIcon("mic")
+        signal(SIGPIPE, SIG_IGN)   // escribir a un motor muerto no debe matar la app
+        registerHotKey()
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(settingsChanged), name: Settings.changed, object: nil)
+        nc.addObserver(self, selector: #selector(unregisterHotKey), name: ShortcutRecorder.began, object: nil)
+        nc.addObserver(self, selector: #selector(registerHotKey), name: ShortcutRecorder.ended, object: nil)
+        if Settings.keepModelLoaded { engine.warmUp() }
+    }
+
+    @objc private func settingsChanged() {
+        if Settings.keepModelLoaded { engine.warmUp() } else { engine.scheduleIdle() }
+        if hotKey != nil, hotKey?.shortcut != Settings.shortcut { registerHotKey() }
+    }
+
+    @objc private func registerHotKey() {
+        hotKey = nil   // soltar el anterior antes de registrar el nuevo
+        let hk = HotKey(Settings.shortcut)
+        hk.onDown = { [weak self] in
+            guard let self else { return }
+            if Settings.toggleMode, self.recorder.isRecording { self.end() } else { self.begin() }
+        }
+        hk.onUp = { [weak self] in
+            guard let self, !Settings.toggleMode else { return }
+            self.end()
+        }
+        hotKey = hk
+    }
+
+    /// Mientras se graba un atajo nuevo en Ajustes, el actual no debe dispararse.
+    @objc private func unregisterHotKey() { hotKey = nil }
+
+    func applicationWillTerminate(_ notification: Notification) { engine.shutdown() }
+
+    // MARK: Menú
+
+    private func buildMenu() {
+        let menu = NSMenu()
+        menu.delegate = self
+        stateItem.isEnabled = false
+        menu.addItem(stateItem)
+        toggleItem.action = #selector(toggleFromMenu)
+        toggleItem.target = self
+        menu.addItem(toggleItem)
+        cancelItem.title = L("Cancel Dictation")
+        cancelItem.action = #selector(cancel)
+        cancelItem.target = self
+        menu.addItem(cancelItem)
+        menu.addItem(.separator())
+
+        let langItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        for l in Engine.languages {
+            let it = NSMenuItem(title: l.name, action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = l.code
+            languageMenu.addItem(it)
+        }
+        langItem.submenu = languageMenu
+        menu.addItem(langItem)
+
+        loginItem.title = L("Open at Login")
+        loginItem.action = #selector(toggleLogin)
+        loginItem.target = self
+        menu.addItem(loginItem)
+
+        memoryItem.isEnabled = false
+        menu.addItem(memoryItem)
+        menu.addItem(.separator())
+        let settingsItem = NSMenuItem(title: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        let aboutItem = NSMenuItem(title: L("About Silbo"), action: #selector(openAbout), keyEquivalent: "")
+        aboutItem.target = self
+        menu.addItem(aboutItem)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: L("Quit Silbo"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem.menu = menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let hint = String(format: Settings.toggleMode ? L("Press %@ to dictate") : L("Hold %@ to dictate"),
+                          Settings.shortcut.display)
+        stateItem.title = recorder.isRecording ? L("Listening…") : (busy ? L("Transcribing…") : hint)
+        cancelItem.isHidden = !recorder.isRecording
+        toggleItem.title = recorder.isRecording ? L("Stop and Transcribe") : L("Start Dictation")
+        for it in languageMenu.items { it.state = (it.representedObject as? String) == language ? .on : .off }
+        loginItem.state = Settings.launchAtLogin ? .on : .off
+        memoryItem.title = String(format: L("Memory: %.0f MB"), footprintMB())
+    }
+
+    @objc private func pickLanguage(_ sender: NSMenuItem) { language = sender.representedObject as? String ?? "es" }
+
+    @objc private func toggleLogin() { Settings.launchAtLogin.toggle() }
+
+    @objc private func openSettings() { settingsWindow.show() }
+
+    @objc private func openAbout() { About.show() }
+
+    @objc private func toggleFromMenu() { recorder.isRecording ? end() : begin() }
+
+    private func setIcon(_ name: String) {
+        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Silbo")
+        img?.isTemplate = true
+        statusItem.button?.image = img
+    }
+
+    // MARK: Dictado
+
+    private func begin() {
+        guard !recorder.isRecording, !busy else { return }
+        Recorder.requestAccess { [weak self] ok in
+            guard let self else { return }
+            guard ok else { self.flash(L("Microphone permission missing")); return }
+            if !Paster.canPaste { Paster.askForAccessibility() }
+            do {
+                self.engine.warmUp()
+                self.recorder.onLevel = { [weak self] level in self?.overlay.push(level: level) }
+                try self.recorder.start()
+                self.setIcon("mic.fill")
+                self.statusItem.button?.contentTintColor = .systemRed
+                self.overlay.showListening()
+                let esc = HotKey(keyCode: kVK_Escape, modifiers: 0)
+                esc.onDown = { [weak self] in self?.cancel() }
+                self.escKey = esc
+            } catch { self.flash(L("Couldn't open the microphone")) }
+        }
+    }
+
+    private func end() {
+        guard recorder.isRecording else { return }
+        let pcm = recorder.stop()
+        escKey = nil
+        statusItem.button?.contentTintColor = nil
+        guard pcm.count > 16000 * 3 / 10 else { setIcon("mic"); overlay.hide(); return }   // < 0,3 s: ignorar
+        busy = true
+        setIcon("ellipsis")
+        overlay.showTranscribing()
+        engine.transcribe(pcm, language: language) { [weak self] text in
+            guard let self else { return }
+            self.busy = false
+            self.setIcon("mic")
+            self.overlay.hide()
+            guard let text, !text.isEmpty else { return }
+            if !Paster.paste(text) { self.flash(L("Copied: grant Accessibility access to paste")) }
+        }
+    }
+
+    /// Descarta la grabación sin transcribir.
+    @objc private func cancel() {
+        guard recorder.isRecording else { return }
+        _ = recorder.stop()
+        escKey = nil
+        statusItem.button?.contentTintColor = nil
+        setIcon("mic")
+        overlay.hide()
+        engine.scheduleIdle()
+    }
+
+    private func flash(_ message: String) {
+        statusItem.button?.toolTip = message
+        statusItem.button?.title = " " + message
+        statusItem.length = NSStatusItem.variableLength
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            self.statusItem.button?.title = ""
+            self.statusItem.button?.toolTip = nil
+            self.statusItem.length = NSStatusItem.squareLength
+        }
+    }
+}

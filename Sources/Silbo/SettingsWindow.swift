@@ -1,0 +1,256 @@
+import AppKit
+import AVFoundation
+import ServiceManagement
+
+/// Ventana de ajustes nativa (AppKit puro: sin SwiftUI para no sumar memoria).
+final class SettingsWindow: NSWindowController, NSWindowDelegate {
+    private let languagePopup = NSPopUpButton()
+    private let loginCheckbox = NSButton(checkboxWithTitle: L("Open Silbo at login"), target: nil, action: nil)
+    private let modePopup = NSPopUpButton()
+    private let shortcutRecorder = ShortcutRecorder()
+    private let keepLoadedCheckbox = NSButton(checkboxWithTitle: L("Keep the model always loaded"), target: nil, action: nil)
+    private let micStatus = NSTextField(labelWithString: "")
+    private let axStatus = NSTextField(labelWithString: "")
+
+    init() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 10),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        window.title = L("Silbo Settings")
+        window.isReleasedWhenClosed = false
+        super.init(window: window)
+        window.delegate = self
+        build()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show() {
+        refresh()
+        window?.center()
+        NSApp.activate(ignoringOtherApps: true)
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { refresh() }
+
+    func windowWillClose(_ notification: Notification) { shortcutRecorder.cancel() }
+
+    // MARK: Construcción
+
+    private func build() {
+        for l in Engine.languages {
+            languagePopup.addItem(withTitle: l.name)
+            languagePopup.lastItem?.representedObject = l.code
+        }
+        languagePopup.target = self
+        languagePopup.action = #selector(pickLanguage)
+
+        loginCheckbox.target = self
+        loginCheckbox.action = #selector(toggleLogin)
+
+        shortcutRecorder.onChange = { [weak self] in Settings.shortcut = $0; self?.refresh() }
+        let resetShortcut = NSButton(title: L("Reset"), target: self, action: #selector(resetShortcut))
+        resetShortcut.controlSize = .small
+        resetShortcut.bezelStyle = .rounded
+        modePopup.addItems(withTitles: ["", ""])
+        modePopup.target = self
+        modePopup.action = #selector(pickMode)
+
+        keepLoadedCheckbox.target = self
+        keepLoadedCheckbox.action = #selector(toggleKeepLoaded)
+        let keepLoadedNote = NSTextField(wrappingLabelWithString:
+            L("Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow."))
+        keepLoadedNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        keepLoadedNote.textColor = .secondaryLabelColor
+        keepLoadedNote.preferredMaxLayoutWidth = 280
+        let micButton = NSButton(title: L("Open…"), target: self, action: #selector(openMicSettings))
+        let axButton = NSButton(title: L("Open…"), target: self, action: #selector(openAccessibilitySettings))
+
+        let grid = NSGridView(views: [
+            [label(L("Language:")), languagePopup],
+            [label(L("Shortcut:")), row(shortcutRecorder, resetShortcut)],
+            [label(L("Dictate:")), modePopup],
+            [NSGridCell.emptyContentView, label(L("Esc cancels the recording."), small: true)],
+            [NSGridCell.emptyContentView, keepLoadedCheckbox],
+            [NSGridCell.emptyContentView, keepLoadedNote],
+            [NSGridCell.emptyContentView, loginCheckbox],
+            [label(L("Microphone:")), row(micStatus, micButton)],
+            [label(L("Accessibility:")), row(axStatus, axButton)],
+        ])
+        grid.rowSpacing = 10
+        grid.columnSpacing = 8
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowAlignment = .firstBaseline
+        grid.row(at: 3).bottomPadding = 8
+        grid.row(at: 5).bottomPadding = 8
+        grid.row(at: 6).bottomPadding = 8
+        grid.translatesAutoresizingMaskIntoConstraints = false
+
+        let note = NSTextField(wrappingLabelWithString:
+            L("Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type."))
+        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        note.textColor = .secondaryLabelColor
+        note.translatesAutoresizingMaskIntoConstraints = false
+
+        let content = NSView()
+        content.addSubview(grid)
+        content.addSubview(note)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            grid.leadingAnchor.constraint(greaterThanOrEqualTo: content.leadingAnchor, constant: 20),
+            note.topAnchor.constraint(equalTo: grid.bottomAnchor, constant: 16),
+            note.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            note.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+            note.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+            content.widthAnchor.constraint(equalToConstant: 420),
+        ])
+        window?.contentView = content
+    }
+
+    private func label(_ s: String, small: Bool = false) -> NSTextField {
+        let t = NSTextField(labelWithString: s)
+        if small {
+            t.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            t.textColor = .secondaryLabelColor
+        }
+        return t
+    }
+
+    private func row(_ views: NSView...) -> NSStackView {
+        let s = NSStackView(views: views)
+        s.orientation = .horizontal
+        s.spacing = 8
+        s.alignment = .firstBaseline
+        return s
+    }
+
+    // MARK: Estado
+
+    private func refresh() {
+        let lang = Settings.language
+        if let item = languagePopup.itemArray.first(where: { ($0.representedObject as? String) == lang }) {
+            languagePopup.select(item)
+        }
+        loginCheckbox.state = Settings.launchAtLogin ? .on : .off
+        let keys = Settings.shortcut.display
+        shortcutRecorder.shortcut = Settings.shortcut
+        modePopup.item(at: 0)?.title = String(format: L("Hold %@"), keys)
+        modePopup.item(at: 1)?.title = String(format: L("Press %@ to start and stop"), keys)
+        modePopup.selectItem(at: Settings.toggleMode ? 1 : 0)
+        keepLoadedCheckbox.state = Settings.keepModelLoaded ? .on : .off
+        micStatus.stringValue = Recorder.hasMicAccess ? L("✓ Granted") : L("Not granted")
+        axStatus.stringValue = Paster.canPaste ? L("✓ Granted") : L("Not granted")
+    }
+
+    @objc private func pickLanguage() {
+        Settings.language = languagePopup.selectedItem?.representedObject as? String ?? "es"
+    }
+
+    @objc private func resetShortcut() {
+        shortcutRecorder.cancel()
+        Settings.shortcut = .default
+        refresh()
+    }
+
+    @objc private func pickMode() { Settings.toggleMode = modePopup.indexOfSelectedItem == 1 }
+
+    @objc private func toggleKeepLoaded() { Settings.keepModelLoaded = keepLoadedCheckbox.state == .on }
+
+    @objc private func toggleLogin() {
+        Settings.launchAtLogin = loginCheckbox.state == .on
+        refresh()
+    }
+
+    @objc private func openMicSettings() {
+        // Sin decidir: macOS solo muestra el diálogo si se pide; en Ajustes ni siquiera aparece la app.
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            Recorder.requestAccess { [weak self] _ in self?.refresh() }
+        } else {
+            open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        }
+    }
+
+    @objc private func openAccessibilitySettings() {
+        Paster.askForAccessibility()
+        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+    }
+
+    private func open(_ url: String) {
+        if let u = URL(string: url) { NSWorkspace.shared.open(u) }
+    }
+}
+
+/// Preferencias compartidas entre el menú y la ventana de ajustes.
+enum Settings {
+    static var language: String {
+        get { UserDefaults.standard.string(forKey: "language") ?? "es" }
+        set { UserDefaults.standard.set(newValue, forKey: "language") }
+    }
+
+    static let changed = Notification.Name("silbo.settingsChanged")
+
+    /// Atajo global para dictar (por defecto ⌃⌥Espacio).
+    static var shortcut: Shortcut {
+        get {
+            let d = UserDefaults.standard
+            guard d.object(forKey: "hotKeyCode") != nil else { return .default }
+            return Shortcut(keyCode: d.integer(forKey: "hotKeyCode"), modifiers: d.integer(forKey: "hotKeyModifiers"))
+        }
+        set {
+            UserDefaults.standard.set(newValue.keyCode, forKey: "hotKeyCode")
+            UserDefaults.standard.set(newValue.modifiers, forKey: "hotKeyModifiers")
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
+    }
+
+    /// true: una pulsación empieza y otra para. false: mantener pulsado mientras se habla.
+    static var toggleMode: Bool {
+        get { UserDefaults.standard.bool(forKey: "toggleMode") }
+        set { UserDefaults.standard.set(newValue, forKey: "toggleMode"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    /// El motor no se cierra por inactividad (idleMinutes == 0, ver Engine).
+    static var keepModelLoaded: Bool {
+        get { (UserDefaults.standard.object(forKey: "idleMinutes") as? Int ?? 3) == 0 }
+        set { UserDefaults.standard.set(newValue ? 0 : 3, forKey: "idleMinutes"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    static var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() }
+                else { try SMAppService.mainApp.unregister() }
+            } catch { NSSound.beep() }
+        }
+    }
+}
+
+/// Panel "Acerca de" estándar de macOS con autor y enlace a GitHub.
+enum About {
+    static let author = "Gotzon Zabala"
+    static let github = URL(string: "https://github.com/gotzonza")!
+
+    static func show() {
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        let small = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let credits = NSMutableAttributedString(
+            string: L("Local dictation with Whistle (Cactus Compute).") + "\n" + String(format: L("Made by %@"), author) + "\n",
+            attributes: [.font: small, .foregroundColor: NSColor.labelColor, .paragraphStyle: para])
+        credits.append(NSAttributedString(
+            string: "github.com/gotzonza",
+            attributes: [.font: small, .link: github, .paragraphStyle: para]))
+
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .credits: credits,
+            NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© 2026 \(author)",
+        ])
+    }
+}
+
+/// Texto localizado: la clave es el texto en inglés (fallback si no hay traducción).
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
