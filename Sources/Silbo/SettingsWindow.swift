@@ -5,6 +5,8 @@ import ServiceManagement
 /// Ventana de ajustes nativa (AppKit puro: sin SwiftUI para no sumar memoria).
 final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let languagePopup = NSPopUpButton()
+    private let modelPopup = NSPopUpButton()
+    private let cleanupPopup = NSPopUpButton()
     private let loginCheckbox = NSButton(checkboxWithTitle: L("Open Silbo at login"), target: nil, action: nil)
     private let modePopup = NSPopUpButton()
     private let shortcutRecorder = ShortcutRecorder()
@@ -46,6 +48,29 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         languagePopup.target = self
         languagePopup.action = #selector(pickLanguage)
 
+        modelPopup.autoenablesItems = false
+        for m in Engine.Model.allCases {
+            modelPopup.addItem(withTitle: m.name)
+            modelPopup.lastItem?.representedObject = m.rawValue
+            modelPopup.lastItem?.isEnabled = m.isAvailable
+        }
+        modelPopup.target = self
+        modelPopup.action = #selector(pickModel)
+        let modelNote = label(L("Apple's model needs macOS 26 and downloads once per language."), small: true)
+
+        cleanupPopup.autoenablesItems = false
+        for c in TextCleanup.allCases {
+            cleanupPopup.addItem(withTitle: c.name)
+            cleanupPopup.lastItem?.representedObject = c.rawValue
+            cleanupPopup.lastItem?.isEnabled = c.isAvailable
+        }
+        cleanupPopup.target = self
+        cleanupPopup.action = #selector(pickCleanup)
+        let cleanupNote = NSTextField(wrappingLabelWithString: L("Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second."))
+        cleanupNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        cleanupNote.textColor = .secondaryLabelColor
+        cleanupNote.preferredMaxLayoutWidth = 280
+
         loginCheckbox.target = self
         loginCheckbox.action = #selector(toggleLogin)
 
@@ -68,7 +93,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let axButton = NSButton(title: L("Open…"), target: self, action: #selector(openAccessibilitySettings))
 
         let grid = NSGridView(views: [
+            [label(L("Model:")), modelPopup],
+            [NSGridCell.emptyContentView, modelNote],
             [label(L("Language:")), languagePopup],
+            [label(L("Cleanup:")), cleanupPopup],
+            [NSGridCell.emptyContentView, cleanupNote],
             [label(L("Shortcut:")), row(shortcutRecorder, resetShortcut)],
             [label(L("Dictate:")), modePopup],
             [NSGridCell.emptyContentView, label(L("Esc cancels the recording."), small: true)],
@@ -82,9 +111,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         grid.columnSpacing = 8
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
-        grid.row(at: 3).bottomPadding = 8
-        grid.row(at: 5).bottomPadding = 8
-        grid.row(at: 6).bottomPadding = 8
+        grid.row(at: 1).bottomPadding = 8
+        grid.row(at: 4).bottomPadding = 8
+        grid.row(at: 7).bottomPadding = 8
+        grid.row(at: 9).bottomPadding = 8
+        grid.row(at: 10).bottomPadding = 8
         grid.translatesAutoresizingMaskIntoConstraints = false
 
         let note = NSTextField(wrappingLabelWithString:
@@ -133,6 +164,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         if let item = languagePopup.itemArray.first(where: { ($0.representedObject as? String) == lang }) {
             languagePopup.select(item)
         }
+        if let item = modelPopup.itemArray.first(where: { ($0.representedObject as? String) == Settings.model.rawValue }) {
+            modelPopup.select(item)
+        }
+        if let item = cleanupPopup.itemArray.first(where: { ($0.representedObject as? String) == Settings.cleanup.rawValue }) {
+            cleanupPopup.select(item)
+        }
         loginCheckbox.state = Settings.launchAtLogin ? .on : .off
         let keys = Settings.shortcut.display
         shortcutRecorder.shortcut = Settings.shortcut
@@ -146,6 +183,14 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     @objc private func pickLanguage() {
         Settings.language = languagePopup.selectedItem?.representedObject as? String ?? "es"
+    }
+
+    @objc private func pickModel() {
+        Settings.model = Engine.Model(rawValue: modelPopup.selectedItem?.representedObject as? String ?? "") ?? .whistle
+    }
+
+    @objc private func pickCleanup() {
+        Settings.cleanup = TextCleanup(rawValue: cleanupPopup.selectedItem?.representedObject as? String ?? "") ?? .off
     }
 
     @objc private func resetShortcut() {
@@ -190,6 +235,25 @@ enum Settings {
     }
 
     static let changed = Notification.Name("silbo.settingsChanged")
+
+    /// Limpieza del texto antes de pegarlo (desactivada por defecto).
+    static var cleanup: TextCleanup {
+        get {
+            let c = TextCleanup(rawValue: UserDefaults.standard.string(forKey: "cleanup") ?? "") ?? .off
+            return c.isAvailable ? c : .basic
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "cleanup") }
+    }
+
+    /// Motor de transcripción: Apple si el macOS lo tiene (mucho más preciso), si no Whistle.
+    static var model: Engine.Model {
+        get {
+            let fallback: Engine.Model = Engine.Model.apple.isAvailable ? .apple : .whistle
+            let m = Engine.Model(rawValue: UserDefaults.standard.string(forKey: "model") ?? "") ?? fallback
+            return m.isAvailable ? m : .whistle
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "model"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
 
     /// Atajo global para dictar (por defecto ⌃⌥Espacio).
     static var shortcut: Shortcut {
@@ -238,7 +302,7 @@ enum About {
         para.alignment = .center
         let small = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let credits = NSMutableAttributedString(
-            string: L("Local dictation with Whistle (Cactus Compute).") + "\n" + String(format: L("Made by %@"), author) + "\n",
+            string: L("Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute).") + "\n" + String(format: L("Made by %@"), author) + "\n",
             attributes: [.font: small, .foregroundColor: NSColor.labelColor, .paragraphStyle: para])
         credits.append(NSAttributedString(
             string: "github.com/gotzonza",

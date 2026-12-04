@@ -16,8 +16,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let memoryItem = NSMenuItem()
     private let loginItem = NSMenuItem()
     private let cancelItem = NSMenuItem()
+    private let lastItem = NSMenuItem()
+    /// Última transcripción, por si el pegado no llega a la app (se puede recuperar desde el menú).
+    private var lastText: String?
     private let languageMenu = NSMenu()
+    private let modelMenu = NSMenu()
     private lazy var settingsWindow = SettingsWindow()
+    private var activeModel = Settings.model
 
     private var language: String {
         get { Settings.language }
@@ -37,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func settingsChanged() {
+        if Settings.model != activeModel, !recorder.isRecording, !busy {
+            activeModel = Settings.model
+            engine.shutdown()   // el siguiente dictado arranca el motor nuevo
+        }
         if Settings.keepModelLoaded { engine.warmUp() } else { engine.scheduleIdle() }
         if hotKey != nil, hotKey?.shortcut != Settings.shortcut { registerHotKey() }
     }
@@ -74,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cancelItem.action = #selector(cancel)
         cancelItem.target = self
         menu.addItem(cancelItem)
+        lastItem.title = L("Copy Last Transcription")
+        lastItem.action = #selector(copyLast)
+        lastItem.target = self
+        menu.addItem(lastItem)
         menu.addItem(.separator())
 
         let langItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
@@ -85,6 +98,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         langItem.submenu = languageMenu
         menu.addItem(langItem)
+
+        let modelItem = NSMenuItem(title: L("Model"), action: nil, keyEquivalent: "")
+        modelMenu.autoenablesItems = false
+        for m in Engine.Model.allCases {
+            let it = NSMenuItem(title: m.name, action: #selector(pickModel(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = m.rawValue
+            it.isEnabled = m.isAvailable
+            modelMenu.addItem(it)
+        }
+        modelItem.submenu = modelMenu
+        menu.addItem(modelItem)
 
         loginItem.title = L("Open at Login")
         loginItem.action = #selector(toggleLogin)
@@ -110,13 +135,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           Settings.shortcut.display)
         stateItem.title = recorder.isRecording ? L("Listening…") : (busy ? L("Transcribing…") : hint)
         cancelItem.isHidden = !recorder.isRecording
+        lastItem.isHidden = lastText == nil
         toggleItem.title = recorder.isRecording ? L("Stop and Transcribe") : L("Start Dictation")
         for it in languageMenu.items { it.state = (it.representedObject as? String) == language ? .on : .off }
+        for it in modelMenu.items { it.state = (it.representedObject as? String) == Settings.model.rawValue ? .on : .off }
         loginItem.state = Settings.launchAtLogin ? .on : .off
         memoryItem.title = String(format: L("Memory: %.0f MB"), footprintMB())
     }
 
     @objc private func pickLanguage(_ sender: NSMenuItem) { language = sender.representedObject as? String ?? "es" }
+
+    @objc private func pickModel(_ sender: NSMenuItem) {
+        Settings.model = Engine.Model(rawValue: sender.representedObject as? String ?? "") ?? .whistle
+    }
+
+    @objc private func copyLast() {
+        guard let lastText else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lastText, forType: .string)
+    }
 
     @objc private func toggleLogin() { Settings.launchAtLogin.toggle() }
 
@@ -176,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.setIcon(.idle)
             self.overlay.hide()
             guard let text, !text.isEmpty else { return }
+            self.lastText = text
             if !Paster.paste(text) { self.flash(L("Copied: grant Accessibility access to paste")) }
         }
     }

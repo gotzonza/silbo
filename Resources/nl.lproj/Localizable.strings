@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "Audio wordt op je Mac verwerkt en verlaat hem nooit. Toegankelijkheid is nodig om tekst te plakken waar je typt.";
 "✓ Granted" = "✓ Toegestaan";
 "Not granted" = "Niet toegestaan";
-"Local dictation with Whistle (Cactus Compute)." = "Lokaal dicteren met Whistle (Cactus Compute).";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "Lokaal dicteren met Apple SpeechAnalyzer of Whistle (Cactus Compute).";
 "Made by %@" = "Gemaakt door %@";
 "Press %@ to dictate" = "Druk op %@ om te dicteren";
 "Press %@ to start and stop" = "Druk op %@ om te starten en te stoppen";
@@ -36,3 +36,12 @@
 "Shortcut:" = "Sneltoets:";
 "Type shortcut…" = "Typ de sneltoets…";
 "Reset" = "Herstel";
+"Copy Last Transcription" = "Laatste transcriptie kopiëren";
+"Model" = "Model";
+"Model:" = "Model:";
+"Apple's model needs macOS 26 and downloads once per language." = "Het model van Apple vereist macOS 26 en wordt één keer per taal gedownload.";
+"Cleanup:" = "Opschonen:";
+"Off" = "Uit";
+"Basic" = "Basis";
+"With AI" = "Met AI";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Basis verwijdert stopwoorden en herhalingen. Met AI worden ook zelfcorrecties en interpunctie verbeterd met Apple Intelligence (macOS 26); kost ongeveer een seconde extra.";

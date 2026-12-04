@@ -22,14 +22,22 @@
 ## Why
 
 Most dictation apps either send your voice to a server or keep a big model loaded in memory all day.
-Silbo runs [Whistle](https://huggingface.co/Cactus-Compute/whistle) (Cactus Compute) locally and only
-keeps it in memory while you actually use it.
+Silbo transcribes locally with Apple's own speech model (SpeechAnalyzer, macOS 26+) or with
+[Whistle](https://huggingface.co/Cactus-Compute/whistle) (Cactus Compute), and only keeps the engine in
+memory while you actually use it.
 
 - **100% local**: audio is transcribed on your Mac and never sent anywhere.
-- **Tiny footprint**: ~15 MB idle. The speech engine is a separate process (~37 MB) that starts when you
-  begin speaking and shuts down after a few idle minutes.
-- **Fast**: 8 s of Spanish speech transcribed in ~150 ms on Apple Silicon, with accents and punctuation.
+- **Two models**: Apple's SpeechTranscriber (default on macOS 26+, much more accurate) or Whistle (17 MB,
+  works from macOS 14). Switch from the menu bar or Settings.
+- **Tiny footprint**: ~15 MB idle. The speech engine is a separate process that starts when you begin
+  speaking and shuts down after a few idle minutes.
+- **Fast**: 7 s of Spanish speech transcribed in ~0.3 s (Apple) or ~0.1 s (Whistle) on Apple Silicon,
+  with accents and punctuation.
 - **Works everywhere**: the text is pasted into whatever app is focused.
+- **Optional cleanup**: *Basic* removes filler words (eh, um…) and accidental repeats instantly. *With AI*
+  also drops self-corrections ("on Tuesday, no, Wednesday" → "on Wednesday") and fixes punctuation with
+  Apple Intelligence's on-device model (Foundation Models, macOS 26+). If that model isn't available it
+  falls back to Basic. Off by default.
 - **Hold or toggle**: hold the shortcut while you talk, or press once to start and again to stop. `esc` cancels.
 - **Live feedback**: a floating pill with sound bars that move as you speak.
 - **7 languages**: Spanish, English, German, French, Italian, Dutch and Polish.
@@ -37,25 +45,36 @@ keeps it in memory while you actually use it.
 ## How it works
 
 ```
-┌──────────────────────────┐   stdin: PCM 16 kHz    ┌─────────────────────────┐
-│ Silbo (menu bar, AppKit) │ ─────────────────────▶ │ silbo-engine (Whistle)  │
-│ hotkey · mic · overlay   │ ◀───────────────────── │ loaded on demand        │
-│ paste · ~15 MB           │   stdout: JSON text    │ ~37 MB · exits on idle  │
-└──────────────────────────┘                        └─────────────────────────┘
+┌──────────────────────────┐   stdin: PCM 16 kHz    ┌──────────────────────────┐
+│ Silbo (menu bar, AppKit) │ ─────────────────────▶ │ silbo-engine             │
+│ hotkey · mic · overlay   │ ◀───────────────────── │ Apple (--apple) or       │
+│ paste · ~15 MB           │   stdout: JSON text    │ Whistle · exits on idle  │
+└──────────────────────────┘                        └──────────────────────────┘
 ```
 
-- The menu bar app does not link the model runtime at all; it only talks to the helper process.
+- The menu bar app does not link any speech runtime; it only talks to the helper process.
+- With Apple's model the helper is a thin bridge (~6 MB): the model itself runs in macOS's speech service
+  (`localspeechrecognition`, shared with system dictation), which loads it on demand and frees it
+  afterwards. The first dictation in each language downloads the model once (it can take a minute).
+  Dutch and Polish aren't covered by SpeechTranscriber, so for them it uses Apple's DictationTranscriber.
+- AI cleanup also runs in the helper (a `clean` request carrying text instead of audio), so the menu bar
+  app never loads a language model either.
 - The engine starts loading the model while you are still speaking, so there is no cold-start wait.
 - It exits after 1 / 3 / 10 minutes without use (configurable), or as soon as the app quits: it dies
   when its stdin closes, so no orphan processes are left behind.
 
-### Memory (M-series, Cactus runtime 4.2.2, 2 threads, 8 s of audio)
+### Memory
+
+Whistle (M-series, Cactus runtime 4.2.2, 2 threads, 8 s of audio):
 
 | Stage | Footprint | RSS |
 |---|---|---|
 | Empty process | 1.7 MB | 5.5 MB |
 | Model loaded | 21 MB | 42 MB |
 | While transcribing (peak) | 38 MB | 59 MB |
+
+Apple (macOS 27, 7 s of audio): helper ~6 MB footprint (18 MB RSS); the system speech service peaks at
+~30 MB RSS while transcribing and drops back to ~2 MB right after.
 
 ## Install
 
@@ -73,7 +92,7 @@ Needs Swift 6: Xcode, or just the Command Line Tools (`xcode-select --install`).
 git clone https://github.com/gotzonza/silbo.git && cd silbo && ./install.sh
 ```
 
-The script downloads the model (17 MB, checksum verified), builds the app, copies it to
+The script downloads the Whistle model (17 MB, checksum verified), builds the app, copies it to
 `/Applications` and opens it. Run it again to update.
 
 On first use macOS asks for **Microphone** access (to record) and **Accessibility** access (to paste).
@@ -104,7 +123,7 @@ swift build -c release
 | Path | What |
 |---|---|
 | `Sources/Silbo` | Menu bar app: hotkey, recorder, overlay, paster, settings |
-| `Sources/silbo-engine` | Helper process that loads Whistle and transcribes over stdin/stdout |
+| `Sources/silbo-engine` | Helper process that transcribes over stdin/stdout with Whistle or, with `--apple`, Apple's SpeechAnalyzer (`Apple.swift`) |
 | `Sources/silbo-probe` | CLI to measure memory and transcribe a WAV file |
 | `Sources/CCactus` | Minimal C bridge to `libcactus` |
 | `vendor/cactus` | `libcactus.a` 4.2.2 (macOS arm64) + header + license |
@@ -113,7 +132,7 @@ swift build -c release
 
 ## Credits
 
-Speech recognition by [Whistle](https://huggingface.co/Cactus-Compute/whistle) and the
+Speech recognition by Apple's SpeechAnalyzer framework, and by [Whistle](https://huggingface.co/Cactus-Compute/whistle) and the
 [Cactus](https://huggingface.co/Cactus-Compute/cactus) runtime by Cactus Compute (Apache 2.0).
 
 ## License

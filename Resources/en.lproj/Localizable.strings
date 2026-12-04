@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type.";
 "✓ Granted" = "✓ Granted";
 "Not granted" = "Not granted";
-"Local dictation with Whistle (Cactus Compute)." = "Local dictation with Whistle (Cactus Compute).";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute).";
 "Made by %@" = "Made by %@";
 "Press %@ to dictate" = "Press %@ to dictate";
 "Press %@ to start and stop" = "Press %@ to start and stop";
@@ -36,3 +36,12 @@
 "Shortcut:" = "Shortcut:";
 "Type shortcut…" = "Type shortcut…";
 "Reset" = "Reset";
+"Copy Last Transcription" = "Copy Last Transcription";
+"Model" = "Model";
+"Model:" = "Model:";
+"Apple's model needs macOS 26 and downloads once per language." = "Apple's model needs macOS 26 and downloads once per language.";
+"Cleanup:" = "Cleanup:";
+"Off" = "Off";
+"Basic" = "Basic";
+"With AI" = "With AI";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second.";

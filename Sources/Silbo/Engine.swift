@@ -1,6 +1,7 @@
 import Foundation
 
-/// Cliente del proceso auxiliar `silbo-engine` (donde vive Whistle).
+/// Cliente del proceso auxiliar `silbo-engine` (donde vive Whistle o, en modo `--apple`, el puente con
+/// SpeechTranscriber de Apple).
 ///
 /// El motor se arranca al empezar a dictar y se cierra tras `idleMinutes` sin uso: al morir el
 /// proceso, macOS recupera toda su memoria. Con `idleMinutes == 0` se queda siempre cargado.
@@ -10,6 +11,23 @@ final class Engine {
         ("it", "Italiano"), ("nl", "Nederlands"), ("pl", "Polski"),
     ]
     static let idleChoices = [1, 3, 10, 0]
+
+    /// Motores de transcripción. Apple necesita macOS 26 (SpeechAnalyzer).
+    enum Model: String, CaseIterable {
+        case whistle, apple
+
+        var name: String {
+            switch self {
+            case .whistle: "Whistle (Cactus)"
+            case .apple: "Apple (SpeechTranscriber)"
+            }
+        }
+
+        var isAvailable: Bool {
+            if self == .apple { if #available(macOS 26, *) { return true } else { return false } }
+            return true
+        }
+    }
 
     var idleMinutes: Int {
         get { UserDefaults.standard.object(forKey: "idleMinutes") as? Int ?? 3 }
@@ -24,6 +42,7 @@ final class Engine {
     private var _pid: pid_t = 0
     private var lastActivity = Date()
     private var process: Process?
+    private var processModel: Model?              // motor con el que se arrancó `process`
     private var toChild: FileHandle?
     private var fromChild: FileHandle?
     private var idleTimer: DispatchSourceTimer?   // solo en el hilo principal
@@ -64,6 +83,7 @@ final class Engine {
             self.parts = []
             self.segmentFailed = false
             if text == nil { text = self.request(all, language) }
+            if let raw = text, !raw.isEmpty { text = self.clean(raw) }
             DispatchQueue.main.async {
                 self.touch()
                 self.scheduleIdle()
@@ -115,20 +135,28 @@ final class Engine {
     // MARK: Proceso (solo en `queue`)
 
     private func ensureRunning() -> Bool {
-        if let p = process, p.isRunning { return true }
+        let wanted = Settings.model
+        if let p = process, p.isRunning, processModel == wanted { return true }
         stopProcess()
 
         let dir = Bundle.main.executableURL?.deletingLastPathComponent()
-        let helper = dir?.appendingPathComponent("silbo-engine")
-        let model = Bundle.main.url(forResource: "whistle", withExtension: "cact")
-            ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath + "/models/whistle.cact")
-        guard let helper, FileManager.default.isExecutableFile(atPath: helper.path),
-              FileManager.default.fileExists(atPath: model.path) else { return false }
+        guard let helper = dir?.appendingPathComponent("silbo-engine"),
+              FileManager.default.isExecutableFile(atPath: helper.path) else { return false }
+        let arguments: [String]
+        switch wanted {
+        case .apple:
+            arguments = ["--apple"]
+        case .whistle:
+            let model = Bundle.main.url(forResource: "whistle", withExtension: "cact")
+                ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath + "/models/whistle.cact")
+            guard FileManager.default.fileExists(atPath: model.path) else { return false }
+            arguments = [model.path]
+        }
 
         let p = Process()
         let inPipe = Pipe(), outPipe = Pipe()
         p.executableURL = helper
-        p.arguments = [model.path]
+        p.arguments = arguments
         p.standardInput = inPipe
         p.standardOutput = outPipe
         p.standardError = FileHandle.nullDevice
@@ -136,6 +164,7 @@ final class Engine {
             self?.queue.async {
                 guard let self, self.process === dead else { return }
                 self.process = nil
+                self.processModel = nil
                 self.toChild = nil
                 self.fromChild = nil
                 self.lock.withLock { self._pid = 0 }
@@ -143,6 +172,7 @@ final class Engine {
         }
         do { try p.run() } catch { return false }
         process = p
+        processModel = wanted
         toChild = inPipe.fileHandleForWriting
         fromChild = outPipe.fileHandleForReading
         lock.withLock { _pid = p.processIdentifier }
@@ -154,9 +184,32 @@ final class Engine {
         try? toChild?.close()
         if p.isRunning { p.terminate() }
         process = nil
+        processModel = nil
         toChild = nil
         fromChild = nil
         lock.withLock { _pid = 0 }
+    }
+
+    /// Aplica la limpieza elegida. Si la de IA no está disponible o falla, la básica.
+    private func clean(_ text: String) -> String {
+        switch Settings.cleanup {
+        case .off: return text
+        case .basic: return TextCleanup.basic(text)
+        case .ai: return cleanRequest(text) ?? TextCleanup.basic(text)
+        }
+    }
+
+    private func cleanRequest(_ text: String) -> String? {
+        guard ensureRunning(), let w = toChild, let r = fromChild else { return nil }
+        let tag = Array("clean".utf8), body = Array(text.utf8)
+        var req = Data()
+        var tagLen = UInt32(tag.count).littleEndian, count = UInt32(body.count).littleEndian
+        withUnsafeBytes(of: &tagLen) { req.append(contentsOf: $0) }
+        req.append(contentsOf: tag)
+        withUnsafeBytes(of: &count) { req.append(contentsOf: $0) }
+        req.append(contentsOf: body)
+        do { try w.write(contentsOf: req) } catch { stopProcess(); return nil }
+        return readReply(r)
     }
 
     private func request(_ pcm: [Float], _ language: String) -> String? {

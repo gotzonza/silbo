@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "Audioa zure Mac-ean prozesatzen da eta ez da inoiz handik ateratzen. Erabilerraztasuna behar da idazten duzun lekuan testua itsasteko.";
 "✓ Granted" = "✓ Emanda";
 "Not granted" = "Baimenik gabe";
-"Local dictation with Whistle (Cactus Compute)." = "Diktaketa lokala Whistle-rekin (Cactus Compute).";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "Diktaketa lokala Appleren SpeechAnalyzer-ekin edo Whistle-rekin (Cactus Compute).";
 "Made by %@" = "Egilea: %@";
 "Press %@ to dictate" = "Sakatu %@ diktatzeko";
 "Press %@ to start and stop" = "Sakatu %@ hasteko eta gelditzeko";
@@ -36,3 +36,12 @@
 "Shortcut:" = "Lasterbidea:";
 "Type shortcut…" = "Sakatu lasterbidea…";
 "Reset" = "Berrezarri";
+"Copy Last Transcription" = "Kopiatu azken transkripzioa";
+"Model" = "Eredua";
+"Model:" = "Eredua:";
+"Apple's model needs macOS 26 and downloads once per language." = "Appleren ereduak macOS 26 behar du eta hizkuntza bakoitzeko behin deskargatzen da.";
+"Cleanup:" = "Garbiketa:";
+"Off" = "Desaktibatuta";
+"Basic" = "Oinarrizkoa";
+"With AI" = "IArekin";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Oinarrizkoak betegarriak eta errepikapenak kentzen ditu. IArekin zuzenketak eta puntuazioa ere konpontzen ditu Apple Intelligence-rekin (macOS 26), segundo bat inguru gehituta.";

@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "音频在你的 Mac 上处理，绝不会离开它。需要辅助功能权限才能将文字粘贴到你输入的位置。";
 "✓ Granted" = "✓ 已授权";
 "Not granted" = "未授权";
-"Local dictation with Whistle (Cactus Compute)." = "使用 Whistle (Cactus Compute) 进行本地听写。";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "使用 Apple SpeechAnalyzer 或 Whistle（Cactus Compute）进行本地听写。";
 "Made by %@" = "作者：%@";
 "Press %@ to dictate" = "按 %@开始听写";
 "Press %@ to start and stop" = "按 %@开始和停止";
@@ -36,3 +36,12 @@
 "Shortcut:" = "快捷键：";
 "Type shortcut…" = "请按下快捷键…";
 "Reset" = "还原";
+"Copy Last Transcription" = "拷贝上次转写内容";
+"Model" = "模型";
+"Model:" = "模型：";
+"Apple's model needs macOS 26 and downloads once per language." = "Apple 模型需要 macOS 26，每种语言下载一次。";
+"Cleanup:" = "清理：";
+"Off" = "关闭";
+"Basic" = "基础";
+"With AI" = "AI";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "基础模式移除口头禅和重复。AI 模式还会用 Apple Intelligence（macOS 26）修正自我更正和标点，约多花一秒。";

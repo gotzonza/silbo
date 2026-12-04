@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "L’àudio es processa al teu Mac i no en surt mai. Cal l’Accessibilitat per enganxar el text on escrius.";
 "✓ Granted" = "✓ Concedit";
 "Not granted" = "Sense permís";
-"Local dictation with Whistle (Cactus Compute)." = "Dictat local amb Whistle (Cactus Compute).";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "Dictat local amb SpeechAnalyzer d'Apple o Whistle (Cactus Compute).";
 "Made by %@" = "Fet per %@";
 "Press %@ to dictate" = "Prem %@ per dictar";
 "Press %@ to start and stop" = "Prem %@ per començar i aturar";
@@ -36,3 +36,12 @@
 "Shortcut:" = "Drecera:";
 "Type shortcut…" = "Prem la drecera…";
 "Reset" = "Restableix";
+"Copy Last Transcription" = "Copia l’última transcripció";
+"Model" = "Model";
+"Model:" = "Model:";
+"Apple's model needs macOS 26 and downloads once per language." = "El model d'Apple necessita macOS 26 i es descarrega un cop per idioma.";
+"Cleanup:" = "Neteja:";
+"Off" = "Desactivada";
+"Basic" = "Bàsica";
+"With AI" = "Amb IA";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "La bàsica treu crosses i repeticions. Amb IA també arregla autocorreccions i puntuació amb Apple Intelligence (macOS 26), i afegeix un segon aprox.";

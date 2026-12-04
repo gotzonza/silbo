@@ -1,10 +1,17 @@
 import CCactus
 import Foundation
+import Speech
 
-// Proceso auxiliar de Silbo: carga Whistle y transcribe lo que le llega por stdin.
+// Proceso auxiliar de Silbo: transcribe lo que le llega por stdin con Whistle o, si se arranca con
+// `--apple`, con SpeechTranscriber de Apple (macOS 26+).
+//
+// Uso: silbo-engine <modelo.cact> | silbo-engine --apple
 //
 // Petición : u32 longitud_idioma | idioma (UTF-8) | u32 n_muestras | n × Float32 (16 kHz mono)
-// Respuesta: u32 longitud | JSON de cactus_transcribe   (longitud 0 = error)
+// Respuesta: u32 longitud | JSON con "text"   (longitud 0 = error)
+//
+// Con idioma "clean" la petición es de limpieza (Foundation Models, macOS 26+) y lleva texto, no audio:
+// u32 longitud_idioma | "clean" | u32 n_bytes | texto (UTF-8)
 // (enteros little-endian). Termina cuando stdin se cierra, es decir, cuando la app lo suelta
 // o muere, así que nunca quedan procesos huérfanos.
 
@@ -37,15 +44,20 @@ func reply(_ body: [UInt8]) {
     writeAll(withUnsafeBytes(of: &len) { Array($0) } + body)
 }
 
-guard CommandLine.arguments.count > 1,
-      let model = try? Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]), options: .alwaysMapped)
-else { exit(2) }
+guard CommandLine.arguments.count > 1 else { exit(2) }
+let useApple = CommandLine.arguments[1] == "--apple"
 
-let rc = model.withUnsafeBytes { raw in
-    cactus_load(raw.bindMemory(to: UInt8.self).baseAddress, UInt64(raw.count))
+if useApple {
+    guard #available(macOS 26, *), SpeechTranscriber.isAvailable else { exit(3) }
+} else {
+    guard let model = try? Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]), options: .alwaysMapped)
+    else { exit(2) }
+    let rc = model.withUnsafeBytes { raw in
+        cactus_load(raw.bindMemory(to: UInt8.self).baseAddress, UInt64(raw.count))
+    }
+    guard rc == 0 else { exit(3) }
+    cactus_set_threads(2)
 }
-guard rc == 0 else { exit(3) }
-cactus_set_threads(2)
 
 var out = [CChar](repeating: 0, count: 1 << 16)
 
@@ -54,8 +66,26 @@ while let langLen = readU32() {
     var lang = [UInt8](repeating: 0, count: langLen + 1)
     guard langLen == 0 || readExact(&lang, langLen), let count = readU32(), count <= 16000 * 130 else { exit(4) }
 
+    if lang.prefix(langLen) == Array("clean".utf8)[...] {
+        var bytes = [UInt8](repeating: 0, count: count)
+        guard count == 0 || readExact(&bytes, count) else { exit(4) }
+        var cleaned: String?
+        if #available(macOS 26, *) { cleaned = Cleanup.clean(String(decoding: bytes, as: UTF8.self)) }
+        let json = cleaned.flatMap { try? JSONSerialization.data(withJSONObject: ["text": $0]) }
+        reply(json.map { Array($0) } ?? [])
+        continue
+    }
+
     var pcm = [Float](repeating: 0, count: count)
     guard count == 0 || readExact(&pcm, count * 4) else { exit(4) }
+
+    if useApple, #available(macOS 26, *) {
+        let code = String(decoding: lang.prefix(langLen), as: UTF8.self)
+        let text = AppleEngine.transcribe(pcm, language: code)
+        let json = text.flatMap { try? JSONSerialization.data(withJSONObject: ["text": $0]) }
+        reply(json.map { Array($0) } ?? [])
+        continue
+    }
 
     let r = lang.withUnsafeBufferPointer { l in
         l.baseAddress!.withMemoryRebound(to: CChar.self, capacity: l.count) { code in

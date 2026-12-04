@@ -23,7 +23,7 @@
 "Audio is processed on your Mac and never leaves it. Accessibility is needed to paste text where you type." = "音声はMac上で処理され、外部に送信されることはありません。入力中の場所にテキストをペーストするにはアクセシビリティが必要です。";
 "✓ Granted" = "✓ 許可済み";
 "Not granted" = "未許可";
-"Local dictation with Whistle (Cactus Compute)." = "Whistle (Cactus Compute) によるローカル音声入力。";
+"Local dictation with Apple SpeechAnalyzer or Whistle (Cactus Compute)." = "Apple SpeechAnalyzer または Whistle（Cactus Compute）によるローカル音声入力。";
 "Made by %@" = "作成者: %@";
 "Press %@ to dictate" = "%@を押して音声入力";
 "Press %@ to start and stop" = "%@を押して開始・停止";
@@ -36,3 +36,12 @@
 "Shortcut:" = "ショートカット:";
 "Type shortcut…" = "ショートカットを入力…";
 "Reset" = "リセット";
+"Copy Last Transcription" = "最後の文字起こしをコピー";
+"Model" = "モデル";
+"Model:" = "モデル:";
+"Apple's model needs macOS 26 and downloads once per language." = "Appleのモデルには macOS 26 が必要で、言語ごとに一度ダウンロードされます。";
+"Cleanup:" = "クリーンアップ:";
+"Off" = "オフ";
+"Basic" = "基本";
+"With AI" = "AI";
+"Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "基本はフィラーや繰り返しを除去します。AI は Apple Intelligence（macOS 26）で言い直しや句読点も修正し、約1秒かかります。";
