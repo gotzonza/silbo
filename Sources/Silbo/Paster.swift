@@ -10,27 +10,45 @@ enum Paster {
         _ = AXIsProcessTrustedWithOptions(opts)
     }
 
-    /// Devuelve true si pegó; si no hay permiso, deja el texto en el portapapeles.
+    private static let modifiers: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift, .maskSecondaryFn]
+
+    /// Devuelve true si va a pegar; si no hay permiso, deja el texto en el portapapeles.
     @discardableResult
     static func paste(_ text: String) -> Bool {
         let pb = NSPasteboard.general
         let previous = pb.string(forType: .string)
         pb.clearContents()
         pb.setString(text, forType: .string)
+        let ours = pb.changeCount
         guard canPaste else { return false }
+        // Con el atajo aún pulsado (p. ej. ⌃⌥ al parar en modo pulsar/pulsar), el ⌘V llegaría como ⌃⌥⌘V
+        // y no pegaría nada: esperar a que se suelten las teclas modificadoras (máx. 3 s).
+        waitForModifiersReleased(deadline: Date().addingTimeInterval(3)) {
+            let src = CGEventSource(stateID: .privateState)
+            let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true)
+            let up = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false)
+            down?.flags = .maskCommand
+            up?.flags = .maskCommand
+            down?.post(tap: .cghidEventTap)
+            up?.post(tap: .cghidEventTap)
 
-        let src = CGEventSource(stateID: .combinedSessionState)
-        let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true)
-        let up = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false)
-        down?.flags = .maskCommand
-        up?.flags = .maskCommand
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            pb.clearContents()
-            if let previous { pb.setString(previous, forType: .string) }
+            // Restaurar el portapapeles solo si nadie lo ha cambiado entretanto.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                guard pb.changeCount == ours else { return }
+                pb.clearContents()
+                if let previous { pb.setString(previous, forType: .string) }
+            }
         }
         return true
+    }
+
+    private static func waitForModifiersReleased(deadline: Date, then action: @escaping () -> Void) {
+        let held = CGEventSource.flagsState(.hidSystemState).intersection(modifiers)
+        if held.isEmpty || Date() >= deadline {
+            // Un respiro para que la app destino procese también la suelta de las teclas.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: action)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { waitForModifiersReleased(deadline: deadline, then: action) }
+        }
     }
 }
