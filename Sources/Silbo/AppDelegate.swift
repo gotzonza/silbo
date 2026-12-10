@@ -7,7 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let recorder = Recorder()
     private let overlay = Overlay()
     private var hotKey: HotKey?
-    private var escKey: HotKey?   // solo registrado mientras se graba
+    private var escKey: HotKey?   // solo registrado mientras se graba o se lee
+    private var readHotKey: HotKey?
+    private let speaker = Speaker()
+    /// Desde que se pide leer la selección hasta que acaba la voz (incluye el rato de copiarla).
+    private var reading = false
     private var busy = false
     private var segmenter = Segmenter()
     /// Mientras se graba: avisa en la píldora cuando quedan `warnSeconds` para el límite de grabación.
@@ -20,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let loginItem = NSMenuItem()
     private let cancelItem = NSMenuItem()
     private let lastItem = NSMenuItem()
+    private let readItem = NSMenuItem()
     /// Última transcripción, por si el pegado no llega a la app (se puede recuperar desde el menú).
     private var lastText: String?
     private let languageMenu = NSMenu()
@@ -44,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         nc.addObserver(self, selector: #selector(unregisterHotKey), name: ShortcutRecorder.began, object: nil)
         nc.addObserver(self, selector: #selector(registerHotKey), name: ShortcutRecorder.ended, object: nil)
         if Settings.keepModelLoaded { engine.warmUp() }
+        speaker.onFinish = { [weak self] in self?.stopReading() }
     }
 
     @objc private func settingsChanged() {
@@ -52,7 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             engine.shutdown()   // el siguiente dictado arranca el motor nuevo
         }
         if Settings.keepModelLoaded { engine.warmUp() } else { engine.scheduleIdle() }
-        if hotKey != nil, hotKey?.shortcut != Settings.shortcut { registerHotKey() }
+        if hotKey != nil, hotKey?.shortcut != Settings.shortcut || readHotKey?.shortcut != Settings.readShortcut {
+            registerHotKey()
+        }
     }
 
     @objc private func registerHotKey() {
@@ -67,10 +75,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.end()
         }
         hotKey = hk
+
+        readHotKey = nil
+        let rk = HotKey(Settings.readShortcut)
+        rk.onDown = { [weak self] in self?.toggleReading() }
+        readHotKey = rk
     }
 
-    /// Mientras se graba un atajo nuevo en Ajustes, el actual no debe dispararse.
-    @objc private func unregisterHotKey() { hotKey = nil }
+    /// Mientras se graba un atajo nuevo en Ajustes, los actuales no deben dispararse.
+    @objc private func unregisterHotKey() {
+        hotKey = nil
+        readHotKey = nil
+    }
 
     func applicationWillTerminate(_ notification: Notification) { engine.shutdown() }
 
@@ -92,6 +108,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastItem.action = #selector(copyLast)
         lastItem.target = self
         menu.addItem(lastItem)
+        readItem.action = #selector(toggleReading)
+        readItem.target = self
+        menu.addItem(readItem)
         menu.addItem(.separator())
 
         let langItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
@@ -141,6 +160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         stateItem.title = recorder.isRecording ? L("Listening…") : (busy ? L("Transcribing…") : hint)
         cancelItem.isHidden = !recorder.isRecording
         lastItem.isHidden = lastText == nil
+        readItem.title = reading ? L("Stop Reading")
+                                 : String(format: L("Read Selection Aloud (%@)"), Settings.readShortcut.display)
+        readItem.isHidden = recorder.isRecording || busy
         toggleItem.title = recorder.isRecording ? L("Stop and Transcribe") : L("Start Dictation")
         for it in languageMenu.items { it.state = (it.representedObject as? String) == language ? .on : .off }
         for it in modelMenu.items { it.state = (it.representedObject as? String) == Settings.model.rawValue ? .on : .off }
@@ -178,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func begin() {
         guard !recorder.isRecording, !busy else { return }
+        stopReading()
         Recorder.requestAccess { [weak self] ok in
             guard let self else { return }
             guard ok else { self.flash(L("Microphone permission missing")); return }
@@ -245,6 +268,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setIcon(.idle)
         overlay.hide()
         engine.scheduleIdle()
+    }
+
+    // MARK: Lectura en voz alta
+
+    @objc private func toggleReading() {
+        if reading { stopReading(); return }
+        guard !recorder.isRecording, !busy else { return }
+        guard Paster.canPaste else {
+            Paster.askForAccessibility()
+            flash(L("Grant Accessibility access to read the selection"))
+            return
+        }
+        reading = true
+        Selection.read { [weak self] text in
+            guard let self, self.reading else { return }   // parado mientras se copiaba
+            let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !text.isEmpty else { self.reading = false; self.flash(L("Select some text first")); return }
+            do {
+                try self.speaker.speak(text, fallbackLanguage: self.language)
+            } catch Speaker.Failure.noVoice(let lang) {
+                self.reading = false
+                let name = Locale.current.localizedString(forLanguageCode: lang) ?? lang
+                self.flash(String(format: L("No voice installed for %@"), name))
+                return
+            } catch { self.reading = false; return }
+            self.overlay.showReading()
+            let esc = HotKey(keyCode: kVK_Escape, modifiers: 0)
+            esc.onDown = { [weak self] in self?.stopReading() }
+            self.escKey = esc
+        }
+    }
+
+    private func stopReading() {
+        guard reading else { return }
+        reading = false
+        speaker.stop()
+        escKey = nil
+        overlay.hide()
     }
 
     private func startCountdown() {

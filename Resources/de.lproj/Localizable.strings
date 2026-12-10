@@ -47,3 +47,12 @@
 "Stopped at the %d-minute limit" = "Beim Limit von %d Minuten gestoppt";
 "%d:%02d left" = "noch %d:%02d";
 "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Hält die Sprach-Engine zwischen Diktaten aktiv, damit sie nie neu starten muss. Braucht etwa 6 MB mehr Speicher mit Apples Modell, 40 MB mit Whistle.";
+"Read aloud:" = "Vorlesen:";
+"Reads the selected text. Press again or Esc to stop." = "Liest den markierten Text vor. Erneut drücken oder Esc zum Stoppen.";
+"Reading…" = "Liest vor…";
+"esc to stop" = "Esc zum Stoppen";
+"Stop Reading" = "Vorlesen stoppen";
+"Read Selection Aloud (%@)" = "Auswahl vorlesen (%@)";
+"Grant Accessibility access to read the selection" = "Erlaube Bedienungshilfen, um die Auswahl vorzulesen";
+"Select some text first" = "Markiere zuerst einen Text";
+"No voice installed for %@" = "Keine Stimme für %@ installiert";

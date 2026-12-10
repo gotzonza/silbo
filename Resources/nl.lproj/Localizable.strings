@@ -47,3 +47,12 @@
 "Stopped at the %d-minute limit" = "Gestopt bij de limiet van %d minuten";
 "%d:%02d left" = "nog %d:%02d";
 "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Houdt de spraakengine actief tussen dicteersessies, zodat die nooit opnieuw hoeft te starten. Gebruikt ongeveer 6 MB meer geheugen met het model van Apple, 40 MB met Whistle.";
+"Read aloud:" = "Voorlezen:";
+"Reads the selected text. Press again or Esc to stop." = "Leest de geselecteerde tekst voor. Druk opnieuw of Esc om te stoppen.";
+"Reading…" = "Voorlezen…";
+"esc to stop" = "esc om te stoppen";
+"Stop Reading" = "Stop voorlezen";
+"Read Selection Aloud (%@)" = "Selectie voorlezen (%@)";
+"Grant Accessibility access to read the selection" = "Geef toegang tot Toegankelijkheid om de selectie voor te lezen";
+"Select some text first" = "Selecteer eerst wat tekst";
+"No voice installed for %@" = "Geen stem geïnstalleerd voor %@";

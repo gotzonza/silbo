@@ -47,3 +47,12 @@
 "Stopped at the %d-minute limit" = "%d minutuko mugan gelditua";
 "%d:%02d left" = "%d:%02d falta dira";
 "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Ahots-motorra martxan mantentzen du diktaketen artean, berriro abiarazi behar ez dezan. 6 MB inguru memoria gehiago erabiltzen ditu Appleren ereduarekin, eta 40 MB Whistlerekin.";
+"Read aloud:" = "Ozen irakurri:";
+"Reads the selected text. Press again or Esc to stop." = "Hautatutako testua irakurtzen du. Sakatu berriro edo Esc gelditzeko.";
+"Reading…" = "Irakurtzen…";
+"esc to stop" = "esc gelditzeko";
+"Stop Reading" = "Gelditu irakurketa";
+"Read Selection Aloud (%@)" = "Irakurri hautapena ozen (%@)";
+"Grant Accessibility access to read the selection" = "Eman Erabilerraztasun baimena hautapena irakurtzeko";
+"Select some text first" = "Hautatu testuren bat lehenik";
+"No voice installed for %@" = "Ez dago ahotsik instalatuta: %@";

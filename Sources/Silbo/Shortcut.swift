@@ -1,12 +1,18 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Atajo de teclado global: código de tecla + modificadores Carbon (controlKey, optionKey…).
+/// Atajo de teclado global: código de tecla + modificadores Carbon (controlKey, optionKey…) y `fnKey`.
 struct Shortcut: Equatable {
     var keyCode: Int
     var modifiers: Int
 
+    /// La tecla fn (🌐). Carbon no la distingue en sus atajos: los que la llevan van por event tap (ver HotKey).
+    static let fnKey = 1 << 17   // kEventKeyModifierFnMask
+
     static let `default` = Shortcut(keyCode: kVK_Space, modifiers: controlKey | optionKey)
+    static let defaultRead = Shortcut(keyCode: kVK_Space, modifiers: controlKey | fnKey)
+
+    var usesFn: Bool { modifiers & Shortcut.fnKey != 0 }
 
     /// Desde un evento de teclado. nil si no vale como atajo global (sin modificadores y no es F1–F20).
     init?(event: NSEvent) {
@@ -17,6 +23,8 @@ struct Shortcut: Equatable {
         if f.contains(.shift) { m |= shiftKey }
         if f.contains(.command) { m |= cmdKey }
         let code = Int(event.keyCode)
+        // macOS marca también con .function las flechas, F1–F20, Inicio/Fin…: ahí no indica que se pulse fn.
+        if f.contains(.function), Shortcut.functionKeys[code] == nil, Shortcut.specialKeys[code] == nil { m |= Shortcut.fnKey }
         guard m & ~shiftKey != 0 || Shortcut.functionKeys[code] != nil else { return nil }
         self.init(keyCode: code, modifiers: m)
     }
@@ -26,9 +34,9 @@ struct Shortcut: Equatable {
         self.modifiers = modifiers
     }
 
-    /// Texto al estilo de macOS: "⌃⌥Space", "⌘⇧D", "F5".
+    /// Texto al estilo de macOS: "⌃⌥Space", "⌘⇧D", "F5", "fn⌃Space".
     var display: String {
-        var s = ""
+        var s = usesFn ? "fn" : ""
         if modifiers & controlKey != 0 { s += "⌃" }
         if modifiers & optionKey != 0 { s += "⌥" }
         if modifiers & shiftKey != 0 { s += "⇧" }
@@ -83,6 +91,8 @@ final class ShortcutRecorder: NSButton {
     static let ended = Notification.Name("silbo.shortcutRecordingEnded")
 
     var onChange: (Shortcut) -> Void = { _ in }
+    /// Atajos de Silbo que no se pueden repetir (mientras se graba están todos desregistrados).
+    var taken: () -> [Shortcut] = { [] }
     var shortcut = Shortcut.default { didSet { updateTitle() } }
     private var monitor: Any?
 
@@ -116,6 +126,7 @@ final class ShortcutRecorder: NSButton {
             }
             guard let s = Shortcut(event: event) else { NSSound.beep(); return nil }
             guard HotKey.isAvailable(s) else { NSSound.beep(); return nil }   // lo usa otra app o el sistema
+            guard !self.taken().contains(s) else { NSSound.beep(); return nil }   // lo usa otro atajo de Silbo
             self.shortcut = s
             self.onChange(s)   // antes de stop(): al terminar se registra ya el atajo nuevo
             self.stop()

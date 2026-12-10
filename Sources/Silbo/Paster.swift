@@ -24,13 +24,7 @@ enum Paster {
         // Con el atajo aún pulsado (p. ej. ⌃⌥ al parar en modo pulsar/pulsar), el ⌘V llegaría como ⌃⌥⌘V
         // y no pegaría nada: esperar a que se suelten las teclas modificadoras (máx. 3 s).
         waitForModifiersReleased(deadline: Date().addingTimeInterval(3)) {
-            let src = CGEventSource(stateID: .privateState)
-            let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true)
-            let up = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false)
-            down?.flags = .maskCommand
-            up?.flags = .maskCommand
-            down?.post(tap: .cghidEventTap)
-            up?.post(tap: .cghidEventTap)
+            postKey(9, flags: .maskCommand)   // V
 
             // Restaurar el portapapeles solo si nadie lo ha cambiado entretanto.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -44,7 +38,7 @@ enum Paster {
 
     /// Copia de todo lo que hay en el portapapeles, con todos sus tipos (imágenes, archivos, texto con
     /// formato…), no solo el texto plano.
-    private static func snapshot(_ pb: NSPasteboard) -> [NSPasteboardItem] {
+    static func snapshot(_ pb: NSPasteboard) -> [NSPasteboardItem] {
         (pb.pasteboardItems ?? []).map { item in
             let copy = NSPasteboardItem()
             for type in item.types {
@@ -54,7 +48,18 @@ enum Paster {
         }
     }
 
-    private static func waitForModifiersReleased(deadline: Date, then action: @escaping () -> Void) {
+    /// Pulsa y suelta una tecla (código virtual) con los modificadores dados.
+    static func postKey(_ key: CGKeyCode, flags: CGEventFlags) {
+        let src = CGEventSource(stateID: .privateState)
+        let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)
+        let up = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)
+        down?.flags = flags
+        up?.flags = flags
+        down?.post(tap: .cghidEventTap)
+        up?.post(tap: .cghidEventTap)
+    }
+
+    static func waitForModifiersReleased(deadline: Date, then action: @escaping () -> Void) {
         let held = CGEventSource.flagsState(.hidSystemState).intersection(modifiers)
         if held.isEmpty || Date() >= deadline {
             // Un respiro para que la app destino procese también la suelta de las teclas.

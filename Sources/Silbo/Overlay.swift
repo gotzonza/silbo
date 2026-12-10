@@ -37,6 +37,14 @@ final class Overlay {
              color: .controlAccentColor, pulse: true, meter: false)
     }
 
+    func showReading() {
+        let text = NSMutableAttributedString(string: L("Reading…"), attributes: [.foregroundColor: NSColor.labelColor])
+        text.append(NSAttributedString(string: "   " + L("esc to stop"), attributes: [
+            .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.systemFont(ofSize: 11),
+        ]))
+        show(text: text, color: .systemGreen, pulse: true, meter: false)
+    }
+
     func hide() {
         bars?.stop()
         panel?.orderOut(nil)

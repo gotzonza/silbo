@@ -10,6 +10,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let loginCheckbox = NSButton(checkboxWithTitle: L("Open Silbo at login"), target: nil, action: nil)
     private let modePopup = NSPopUpButton()
     private let shortcutRecorder = ShortcutRecorder()
+    private let readRecorder = ShortcutRecorder()
     private let keepLoadedCheckbox = NSButton(checkboxWithTitle: L("Keep the model always loaded"), target: nil, action: nil)
     private let micStatus = NSTextField(labelWithString: "")
     private let axStatus = NSTextField(labelWithString: "")
@@ -36,7 +37,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) { refresh() }
 
-    func windowWillClose(_ notification: Notification) { shortcutRecorder.cancel() }
+    func windowWillClose(_ notification: Notification) {
+        shortcutRecorder.cancel()
+        readRecorder.cancel()
+    }
 
     // MARK: Construcción
 
@@ -75,6 +79,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         loginCheckbox.action = #selector(toggleLogin)
 
         shortcutRecorder.onChange = { [weak self] in Settings.shortcut = $0; self?.refresh() }
+        shortcutRecorder.taken = { [Settings.readShortcut] }
+        readRecorder.onChange = { [weak self] in Settings.readShortcut = $0; self?.refresh() }
+        readRecorder.taken = { [Settings.shortcut] }
+        let resetRead = NSButton(title: L("Reset"), target: self, action: #selector(resetReadShortcut))
+        resetRead.controlSize = .small
+        resetRead.bezelStyle = .rounded
         let resetShortcut = NSButton(title: L("Reset"), target: self, action: #selector(resetShortcut))
         resetShortcut.controlSize = .small
         resetShortcut.bezelStyle = .rounded
@@ -101,6 +111,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             [label(L("Shortcut:")), row(shortcutRecorder, resetShortcut)],
             [label(L("Dictate:")), modePopup],
             [NSGridCell.emptyContentView, label(L("Esc cancels the recording."), small: true)],
+            [label(L("Read aloud:")), row(readRecorder, resetRead)],
+            [NSGridCell.emptyContentView, label(L("Reads the selected text. Press again or Esc to stop."), small: true)],
             [NSGridCell.emptyContentView, keepLoadedCheckbox],
             [NSGridCell.emptyContentView, keepLoadedNote],
             [NSGridCell.emptyContentView, loginCheckbox],
@@ -115,7 +127,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         grid.row(at: 4).bottomPadding = 8
         grid.row(at: 7).bottomPadding = 8
         grid.row(at: 9).bottomPadding = 8
-        grid.row(at: 10).bottomPadding = 8
+        grid.row(at: 11).bottomPadding = 8
+        grid.row(at: 12).bottomPadding = 8
         grid.translatesAutoresizingMaskIntoConstraints = false
 
         let note = NSTextField(wrappingLabelWithString:
@@ -173,6 +186,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         loginCheckbox.state = Settings.launchAtLogin ? .on : .off
         let keys = Settings.shortcut.display
         shortcutRecorder.shortcut = Settings.shortcut
+        readRecorder.shortcut = Settings.readShortcut
         modePopup.item(at: 0)?.title = String(format: L("Hold %@"), keys)
         modePopup.item(at: 1)?.title = String(format: L("Press %@ to start and stop"), keys)
         modePopup.selectItem(at: Settings.toggleMode ? 1 : 0)
@@ -196,6 +210,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     @objc private func resetShortcut() {
         shortcutRecorder.cancel()
         Settings.shortcut = .default
+        refresh()
+    }
+
+    @objc private func resetReadShortcut() {
+        readRecorder.cancel()
+        Settings.readShortcut = .defaultRead
         refresh()
     }
 
@@ -265,6 +285,20 @@ enum Settings {
         set {
             UserDefaults.standard.set(newValue.keyCode, forKey: "hotKeyCode")
             UserDefaults.standard.set(newValue.modifiers, forKey: "hotKeyModifiers")
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
+    }
+
+    /// Atajo global para leer en voz alta el texto seleccionado (por defecto ⌃⌥⇧Espacio).
+    static var readShortcut: Shortcut {
+        get {
+            let d = UserDefaults.standard
+            guard d.object(forKey: "readKeyCode") != nil else { return .defaultRead }
+            return Shortcut(keyCode: d.integer(forKey: "readKeyCode"), modifiers: d.integer(forKey: "readKeyModifiers"))
+        }
+        set {
+            UserDefaults.standard.set(newValue.keyCode, forKey: "readKeyCode")
+            UserDefaults.standard.set(newValue.modifiers, forKey: "readKeyModifiers")
             NotificationCenter.default.post(name: changed, object: nil)
         }
     }

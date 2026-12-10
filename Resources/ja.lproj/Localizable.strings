@@ -47,3 +47,12 @@
 "Stopped at the %d-minute limit" = "%d 分の上限で停止しました";
 "%d:%02d left" = "残り %d:%02d";
 "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "音声エンジンを音声入力の合間も起動したままにし、再起動を待つ必要をなくします。Apple のモデルではメモリを約 6 MB、Whistle では 40 MB 多く使います。";
+"Read aloud:" = "読み上げ：";
+"Reads the selected text. Press again or Esc to stop." = "選択したテキストを読み上げます。もう一度押すかEscで停止。";
+"Reading…" = "読み上げ中…";
+"esc to stop" = "escで停止";
+"Stop Reading" = "読み上げを停止";
+"Read Selection Aloud (%@)" = "選択部分を読み上げる（%@）";
+"Grant Accessibility access to read the selection" = "選択部分を読み上げるにはアクセシビリティを許可してください";
+"Select some text first" = "先にテキストを選択してください";
+"No voice installed for %@" = "%@の音声がインストールされていません";
