@@ -45,3 +45,5 @@
 "Basic" = "Oinarrizkoa";
 "With AI" = "IArekin";
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Oinarrizkoak betegarriak eta errepikapenak kentzen ditu. IArekin zuzenketak eta puntuazioa ere konpontzen ditu Apple Intelligence-rekin (macOS 26), segundo bat inguru gehituta.";
+"Stopped at the %d-minute limit" = "%d minutuko mugan gelditua";
+"%d:%02d left" = "%d:%02d falta dira";

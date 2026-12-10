@@ -10,6 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var escKey: HotKey?   // solo registrado mientras se graba
     private var busy = false
     private var segmenter = Segmenter()
+    /// Mientras se graba: avisa en la píldora cuando quedan `warnSeconds` para el límite de grabación.
+    private var countdown: Timer?
+    private static let warnSeconds = 120
 
     private let stateItem = NSMenuItem()
     private let toggleItem = NSMenuItem()
@@ -182,12 +185,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.segmenter = Segmenter()
                 self.recorder.onChunk = { [weak self] chunk in
                     guard let self, let segment = self.segmenter.add(chunk) else { return }
+                    Log.dictation.info("Tramo cerrado: \(seconds(segment.count), privacy: .public)")
                     self.engine.feed(segment, language: lang)
+                }
+                self.recorder.onLimit = { [weak self] in
+                    guard let self else { return }
+                    self.end()
+                    self.flash(String(format: L("Stopped at the %d-minute limit"), Recorder.maxSeconds / 60))
                 }
                 try self.recorder.start()
                 self.setIcon(.recording)
                 self.statusItem.button?.contentTintColor = .systemRed
                 self.overlay.showListening()
+                self.startCountdown()
                 let esc = HotKey(keyCode: kVK_Escape, modifiers: 0)
                 esc.onDown = { [weak self] in self?.cancel() }
                 self.escKey = esc
@@ -198,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func end() {
         guard recorder.isRecording else { return }
         overlay.showTranscribing()   // antes de nada: que se vea al instante que hemos dejado de escuchar
+        stopCountdown()
         let (pcm, unsent) = recorder.stop()
         let rest = segmenter.take() + unsent
         escKey = nil
@@ -212,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.busy = false
             self.setIcon(.idle)
             self.overlay.hide()
-            guard let text, !text.isEmpty else { return }
+            guard let text, !text.isEmpty else { Log.dictation.notice("Dictado sin texto"); return }
             self.lastText = text
             if !Paster.paste(text) { self.flash(L("Copied: grant Accessibility access to paste")) }
         }
@@ -221,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Descarta la grabación sin transcribir.
     @objc private func cancel() {
         guard recorder.isRecording else { return }
+        Log.dictation.info("Dictado cancelado")
+        stopCountdown()
         _ = recorder.stop()
         engine.cancelStream()
         escKey = nil
@@ -228,6 +241,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setIcon(.idle)
         overlay.hide()
         engine.scheduleIdle()
+    }
+
+    private func startCountdown() {
+        stopCountdown()
+        var warned = false
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, self.recorder.isRecording else { return }
+            let remaining = max(Recorder.maxSeconds - self.recorder.recordedSeconds, 0)
+            guard remaining <= Self.warnSeconds else { return }
+            if !warned {
+                warned = true
+                Log.dictation.notice("Quedan \(remaining, privacy: .public) s para el límite de grabación")
+            }
+            self.overlay.showListening(remaining: remaining)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        countdown = t
+    }
+
+    private func stopCountdown() {
+        countdown?.invalidate()
+        countdown = nil
     }
 
     private func flash(_ message: String) {

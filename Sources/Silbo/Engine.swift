@@ -46,8 +46,13 @@ final class Engine {
     private var toChild: FileHandle?
     private var fromChild: FileHandle?
     private var idleTimer: DispatchSourceTimer?   // solo en el hilo principal
-    private var parts: [String] = []              // texto de los tramos ya transcritos (solo en `queue`)
-    private var segmentFailed = false             // algún tramo falló: hay que transcribir todo (solo en `queue`)
+    // Estado del dictado en curso (solo en `queue`): texto de cada tramo en orden (nil si falló) y el
+    // audio de los que fallaron, para reintentarlos al cerrar.
+    private var parts: [String?] = []
+    private var failed: [Int: [Float]] = [:]
+    /// Hasta esta duración, si un tramo no sale ni reintentando, se transcribe el dictado entero de golpe.
+    /// Más largo no: el modelo no está pensado para tanto audio seguido.
+    private static let wholeFallbackSeconds = 120
 
     // MARK: API
 
@@ -63,26 +68,35 @@ final class Engine {
     /// Transcribe en segundo plano un tramo ya cerrado (cortado en una pausa) del dictado en curso.
     func feed(_ segment: [Float], language: String) {
         touch()
-        queue.async {
-            guard !self.segmentFailed else { return }
-            if let text = self.request(segment, language) { self.parts.append(text) } else { self.segmentFailed = true }
-        }
+        queue.async { self.transcribePart(segment, language) }
     }
 
-    /// Cierra el dictado: transcribe lo que falta y une los tramos. Si algún tramo falló, transcribe `all`
-    /// de golpe. Devuelve el texto en el hilo principal.
+    /// Cierra el dictado: transcribe lo que falta, reintenta los tramos que fallaron y los une en orden.
+    /// Devuelve el texto en el hilo principal.
     func finish(rest: [Float], all: [Float], language: String, completion: @escaping (String?) -> Void) {
         cancelIdle()
         touch()
         queue.async {
-            var text: String?
-            if !self.segmentFailed,
-               let last = rest.count < 16000 * 3 / 10 ? "" : self.request(rest, language) {
-                text = (self.parts + [last]).filter { !$0.isEmpty }.joined(separator: " ")
+            if rest.count >= 16000 * 3 / 10 { self.transcribePart(rest, language) }
+            for (i, pcm) in self.failed.sorted(by: { $0.key < $1.key }) {
+                Log.engine.notice("Reintentando el tramo \(i + 1, privacy: .public) al cerrar")
+                self.parts[i] = self.request(pcm, language)
             }
+            let missing = self.parts.indices.filter { self.parts[$0] == nil }
+            var text: String?
+            if !missing.isEmpty, all.count <= Self.wholeFallbackSeconds * 16000 {
+                Log.engine.error("Tramos sin transcribir: \(missing.map { $0 + 1 }, privacy: .public); transcribiendo todo de golpe")
+                text = self.request(all, language)
+            }
+            if text == nil {
+                if !missing.isEmpty {
+                    Log.engine.fault("Se pierden los tramos \(missing.map { $0 + 1 }, privacy: .public) de \(self.parts.count, privacy: .public)")
+                }
+                text = self.parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+            }
+            Log.engine.info("Dictado cerrado: \(seconds(all.count), privacy: .public), \(self.parts.count, privacy: .public) tramos, \(text?.count ?? 0, privacy: .public) caracteres")
             self.parts = []
-            self.segmentFailed = false
-            if text == nil { text = self.request(all, language) }
+            self.failed = [:]
             if let raw = text, !raw.isEmpty { text = self.clean(raw) }
             DispatchQueue.main.async {
                 self.touch()
@@ -92,11 +106,32 @@ final class Engine {
         }
     }
 
+    /// Transcribe un tramo y lo añade en su sitio; si falla, reintenta una vez (con el motor rearrancado
+    /// si había muerto) y, si vuelve a fallar, lo guarda para otro intento al cerrar. Solo en `queue`.
+    private func transcribePart(_ pcm: [Float], _ language: String) {
+        let index = parts.count
+        let started = Date()
+        var text = request(pcm, language)
+        if text == nil {
+            Log.engine.error("Tramo \(index + 1, privacy: .public) (\(seconds(pcm.count), privacy: .public)) falló; reintentando")
+            text = request(pcm, language)
+        }
+        parts.append(text)
+        if let text {
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            Log.engine.info("Tramo \(index + 1, privacy: .public): \(seconds(pcm.count), privacy: .public) → \(text.count, privacy: .public) caracteres en \(ms, privacy: .public) ms")
+            if text.isEmpty { Log.engine.notice("Tramo \(index + 1, privacy: .public) sin texto (¿silencio?)") }
+        } else {
+            Log.engine.error("Tramo \(index + 1, privacy: .public) falló dos veces; se reintentará al cerrar")
+            failed[index] = pcm
+        }
+    }
+
     /// Descarta el dictado en curso (Esc).
     func cancelStream() {
         queue.async {
             self.parts = []
-            self.segmentFailed = false
+            self.failed = [:]
         }
     }
 
@@ -141,7 +176,9 @@ final class Engine {
 
         let dir = Bundle.main.executableURL?.deletingLastPathComponent()
         guard let helper = dir?.appendingPathComponent("silbo-engine"),
-              FileManager.default.isExecutableFile(atPath: helper.path) else { return false }
+              FileManager.default.isExecutableFile(atPath: helper.path) else {
+            Log.engine.fault("No se encuentra silbo-engine junto al ejecutable"); return false
+        }
         let arguments: [String]
         switch wanted {
         case .apple:
@@ -149,7 +186,9 @@ final class Engine {
         case .whistle:
             let model = Bundle.main.url(forResource: "whistle", withExtension: "cact")
                 ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath + "/models/whistle.cact")
-            guard FileManager.default.fileExists(atPath: model.path) else { return false }
+            guard FileManager.default.fileExists(atPath: model.path) else {
+                Log.engine.fault("No se encuentra el modelo en \(model.path, privacy: .public)"); return false
+            }
             arguments = [model.path]
         }
 
@@ -163,6 +202,7 @@ final class Engine {
         p.terminationHandler = { [weak self] dead in
             self?.queue.async {
                 guard let self, self.process === dead else { return }
+                Log.engine.error("El motor terminó inesperadamente (estado \(dead.terminationStatus, privacy: .public), motivo \(dead.terminationReason.rawValue, privacy: .public))")
                 self.process = nil
                 self.processModel = nil
                 self.toChild = nil
@@ -170,7 +210,10 @@ final class Engine {
                 self.lock.withLock { self._pid = 0 }
             }
         }
-        do { try p.run() } catch { return false }
+        do { try p.run() } catch {
+            Log.engine.fault("No se pudo arrancar el motor: \(error.localizedDescription, privacy: .public)"); return false
+        }
+        Log.engine.info("Motor arrancado (\(wanted.rawValue, privacy: .public), pid \(p.processIdentifier, privacy: .public))")
         process = p
         processModel = wanted
         toChild = inPipe.fileHandleForWriting
@@ -214,7 +257,9 @@ final class Engine {
 
     private func request(_ pcm: [Float], _ language: String) -> String? {
         guard ensureRunning(), let w = toChild, let r = fromChild else { return nil }
-        do { try w.write(contentsOf: Self.audioMessage(pcm, language)) } catch { stopProcess(); return nil }
+        do { try w.write(contentsOf: Self.audioMessage(pcm, language)) } catch {
+            Log.engine.error("No se pudo enviar audio al motor: \(error.localizedDescription, privacy: .public)"); stopProcess(); return nil
+        }
         return readReply(r)
     }
 
@@ -232,11 +277,18 @@ final class Engine {
     }
 
     private func readReply(_ r: FileHandle) -> String? {
-        guard let head = readExact(r, 4) else { stopProcess(); return nil }
+        guard let head = readExact(r, 4) else {
+            Log.engine.error("El motor no respondió (pipe cerrado)"); stopProcess(); return nil
+        }
         let len = Int(head.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }.littleEndian)
-        guard len > 0, len < 1 << 20, let body = readExact(r, len) else { return nil }
-
-        guard let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return nil }
+        guard len > 0 else { Log.engine.error("El motor no pudo transcribir el tramo"); return nil }
+        guard len < 1 << 20, let body = readExact(r, len) else {
+            // Sin leer la respuesta entera el canal queda desincronizado: mejor rearrancar el motor.
+            Log.engine.error("Respuesta del motor inválida (\(len, privacy: .public) bytes)"); stopProcess(); return nil
+        }
+        guard let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
+            Log.engine.error("Respuesta del motor no es JSON"); return nil
+        }
         return (obj["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

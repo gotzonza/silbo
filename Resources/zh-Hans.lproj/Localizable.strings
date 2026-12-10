@@ -45,3 +45,5 @@
 "Basic" = "基础";
 "With AI" = "AI";
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "基础模式移除口头禅和重复。AI 模式还会用 Apple Intelligence（macOS 26）修正自我更正和标点，约多花一秒。";
+"Stopped at the %d-minute limit" = "已达到 %d 分钟上限，已停止";
+"%d:%02d left" = "剩余 %d:%02d";

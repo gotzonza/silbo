@@ -8,7 +8,13 @@ final class Recorder {
     private var session = 0   // protegido por `lock`; descarta buffers de grabaciones ya paradas
     /// Parar AVAudioEngine puede tardar segundos (memoria justa, micro Bluetooth): nunca en el hilo principal.
     private static let teardown = DispatchQueue(label: "silbo.recorder.teardown", qos: .userInitiated)
-    static let maxSeconds = 120
+    /// Tope de seguridad: al llegar se avisa por `onLimit` (la app para y transcribe) en vez de seguir
+    /// grabando a ciegas. 16 kHz mono Float32 ≈ 3,8 MB por minuto.
+    static let maxSeconds = 15 * 60
+    /// Se ha llegado a `maxSeconds`; en el hilo principal, una vez por grabación.
+    var onLimit: (() -> Void)?
+    private var limitHit = false        // protegido por `lock`
+    private var convertErrors = 0       // protegido por `lock`
     /// Nivel de entrada normalizado (0…1), entregado en el hilo principal mientras se graba.
     var onLevel: ((Float) -> Void)?
     /// Trozos de audio nuevos (≥ `chunkSeconds`) mientras se graba, en el hilo principal, para transcribir
@@ -19,6 +25,9 @@ final class Recorder {
     private var chunkTimer: Timer?
 
     var isRecording: Bool { engine != nil }
+
+    /// Segundos grabados hasta ahora en la grabación en curso.
+    var recordedSeconds: Int { lock.withLock { samples.count } / 16000 }
 
     static var hasMicAccess: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
 
@@ -40,7 +49,12 @@ final class Recorder {
               let converter = AVAudioConverter(from: inFormat, to: target)
         else { throw NSError(domain: "silbo", code: 1) }
 
-        lock.lock(); samples.removeAll(keepingCapacity: false); delivered = 0; session += 1; let mine = session; lock.unlock()
+        lock.lock()
+        samples.removeAll(keepingCapacity: false); delivered = 0; session += 1
+        limitHit = false; convertErrors = 0
+        let mine = session
+        lock.unlock()
+        Log.dictation.info("Grabando: entrada \(inFormat.sampleRate, privacy: .public) Hz, \(inFormat.channelCount, privacy: .public) canales")
 
         input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
             guard let self else { return }
@@ -55,7 +69,10 @@ final class Recorder {
                 status.pointee = .haveData
                 return buffer
             }
-            guard err == nil, let ch = out.floatChannelData?[0] else { return }
+            guard err == nil, let ch = out.floatChannelData?[0] else {
+                self.lock.withLock { if self.session == mine { self.convertErrors += 1 } }
+                return
+            }
             let n = Int(out.frameLength)
             if n > 0, self.onLevel != nil, self.lock.withLock({ self.session == mine }) {
                 var sum: Float = 0
@@ -65,10 +82,20 @@ final class Recorder {
                 DispatchQueue.main.async { self.onLevel?(level) }
             }
             self.lock.lock()
-            if self.session == mine, self.samples.count < Recorder.maxSeconds * 16000 {
-                self.samples.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(out.frameLength)))
+            var reachedLimit = false
+            if self.session == mine {
+                if self.samples.count < Recorder.maxSeconds * 16000 {
+                    self.samples.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(out.frameLength)))
+                } else if !self.limitHit {
+                    self.limitHit = true
+                    reachedLimit = true
+                }
             }
             self.lock.unlock()
+            if reachedLimit {
+                Log.dictation.notice("Límite de \(Recorder.maxSeconds, privacy: .public) s alcanzado")
+                DispatchQueue.main.async { self.onLimit?() }
+            }
         }
         try engine.start()
         self.engine = engine
@@ -97,9 +124,12 @@ final class Recorder {
         session += 1
         let all = samples
         let rest = Array(samples[min(delivered, samples.count)...])
+        let errors = convertErrors
         samples = []
         delivered = 0
         lock.unlock()
+        Log.dictation.info("Grabación parada: \(seconds(all.count), privacy: .public)")
+        if errors > 0 { Log.dictation.error("\(errors, privacy: .public) búferes de audio no se pudieron convertir") }
         Recorder.teardown.async {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()

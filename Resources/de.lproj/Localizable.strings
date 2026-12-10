@@ -45,3 +45,5 @@
 "Basic" = "Einfach";
 "With AI" = "Mit KI";
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Einfach entfernt Füllwörter und Wiederholungen. Mit KI werden außerdem Selbstkorrekturen und Satzzeichen mit Apple Intelligence (macOS 26) korrigiert; dauert etwa eine Sekunde länger.";
+"Stopped at the %d-minute limit" = "Beim Limit von %d Minuten gestoppt";
+"%d:%02d left" = "noch %d:%02d";

@@ -10,11 +10,20 @@ final class Overlay {
     private var barsWidth: NSLayoutConstraint?
     private var barsGap: NSLayoutConstraint?
 
-    func showListening() {
+    /// Con `remaining` (segundos hasta el límite de grabación) muestra la cuenta atrás en lugar de la ayuda.
+    func showListening(remaining: Int? = nil) {
         let text = NSMutableAttributedString(string: L("Listening…"), attributes: [.foregroundColor: NSColor.labelColor])
-        text.append(NSAttributedString(string: "   " + L("esc to cancel"), attributes: [
-            .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.systemFont(ofSize: 11),
-        ]))
+        if let remaining {
+            let left = String(format: L("%d:%02d left"), remaining / 60, remaining % 60)
+            text.append(NSAttributedString(string: "   " + left, attributes: [
+                .foregroundColor: NSColor.systemOrange,
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
+            ]))
+        } else {
+            text.append(NSAttributedString(string: "   " + L("esc to cancel"), attributes: [
+                .foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.systemFont(ofSize: 11),
+            ]))
+        }
         show(text: text, color: .systemRed, pulse: true, meter: true)
     }
 
@@ -46,8 +55,9 @@ final class Overlay {
         }
         label.attributedStringValue = full
         dot.layer?.backgroundColor = color.cgColor
-        dot.layer?.removeAllAnimations()
-        if pulse {
+        // La cuenta atrás refresca la píldora cada segundo: no reiniciar el parpadeo si ya está en marcha.
+        if !pulse { dot.layer?.removeAllAnimations() }
+        if pulse, dot.layer?.animation(forKey: "pulse") == nil {
             let a = CABasicAnimation(keyPath: "opacity")
             a.fromValue = 1; a.toValue = 0.25
             a.duration = 0.6; a.autoreverses = true; a.repeatCount = .infinity

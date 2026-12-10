@@ -45,3 +45,5 @@
 "Basic" = "Bàsica";
 "With AI" = "Amb IA";
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "La bàsica treu crosses i repeticions. Amb IA també arregla autocorreccions i puntuació amb Apple Intelligence (macOS 26), i afegeix un segon aprox.";
+"Stopped at the %d-minute limit" = "Aturat en arribar al límit de %d minuts";
+"%d:%02d left" = "queden %d:%02d";
