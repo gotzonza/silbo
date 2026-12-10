@@ -85,7 +85,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         keepLoadedCheckbox.target = self
         keepLoadedCheckbox.action = #selector(toggleKeepLoaded)
         let keepLoadedNote = NSTextField(wrappingLabelWithString:
-            L("Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow."))
+            L("Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle."))
         keepLoadedNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         keepLoadedNote.textColor = .secondaryLabelColor
         keepLoadedNote.preferredMaxLayoutWidth = 280

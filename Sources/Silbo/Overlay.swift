@@ -9,6 +9,8 @@ final class Overlay {
     private var bars: LevelBars?
     private var barsWidth: NSLayoutConstraint?
     private var barsGap: NSLayoutConstraint?
+    /// Pantalla en la que apareció: la píldora no salta de monitor al refrescarse (cuenta atrás).
+    private var screen: NSScreen?
 
     /// Con `remaining` (segundos hasta el límite de grabación) muestra la cuenta atrás en lugar de la ayuda.
     func showListening(remaining: Int? = nil) {
@@ -38,7 +40,7 @@ final class Overlay {
     func hide() {
         bars?.stop()
         panel?.orderOut(nil)
-        panel = nil; dot = nil; label = nil; bars = nil; barsWidth = nil; barsGap = nil
+        panel = nil; dot = nil; label = nil; bars = nil; barsWidth = nil; barsGap = nil; screen = nil
     }
 
     private func show(text: NSAttributedString, color: NSColor, pulse: Bool, meter: Bool) {
@@ -64,7 +66,9 @@ final class Overlay {
             dot.layer?.add(a, forKey: "pulse")
         }
         let width = ceil(label.intrinsicContentSize.width) + 44 + meterWidth + (meter ? 8 : 0)
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        if screen == nil || !NSScreen.screens.contains(screen!) {
+            screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        }
         let vf = screen?.visibleFrame ?? .zero
         panel.setFrame(NSRect(x: vf.midX - width / 2, y: vf.minY + 40, width: width, height: 32), display: true)
         panel.orderFrontRegardless()

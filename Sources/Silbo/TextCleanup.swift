@@ -40,6 +40,32 @@ enum TextCleanup: String, CaseIterable {
         return capitalizeSentences(s)
     }
 
+    /// Parte el texto en trozos de como mucho `maxChars`, cortando tras un final de frase (. ! ? …) o, si
+    /// una frase sola no cabe, entre palabras.
+    static func chunks(_ text: String, maxChars: Int) -> [String] {
+        guard text.count > maxChars else { return [text] }
+        var sentences: [String] = []
+        var current = ""
+        for ch in text {
+            current.append(ch)
+            if ".!?…".contains(ch) { sentences.append(current); current = "" }
+        }
+        if !current.isEmpty { sentences.append(current) }
+
+        var out: [String] = []
+        var chunk = ""
+        func add(_ piece: String) {
+            if !chunk.isEmpty, chunk.count + piece.count > maxChars { out.append(chunk); chunk = "" }
+            chunk += piece
+        }
+        for sentence in sentences {
+            if sentence.count <= maxChars { add(sentence); continue }
+            for word in sentence.split(separator: " ", omittingEmptySubsequences: false) { add(word + " ") }
+        }
+        if !chunk.isEmpty { out.append(chunk) }
+        return out.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     /// Mayúscula al principio y tras . ! ? … (y tras ¿ ¡ que abren frase).
     private static func capitalizeSentences(_ s: String) -> String {
         var out = ""

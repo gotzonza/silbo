@@ -28,7 +28,6 @@
 "Press %@ to dictate" = "%@を押して音声入力";
 "Press %@ to start and stop" = "%@を押して開始・停止";
 "Keep the model always loaded" = "モデルを常に読み込んでおく";
-"Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow." = "メモリを約40 MB多く使いますが、モデルの読み込みを待つことがなくなります。音声入力が失敗する・遅い場合にオンにしてください。";
 "Esc cancels the recording." = "Escで録音をキャンセルします。";
 "Cancel Dictation" = "音声入力をキャンセル";
 "esc to cancel" = "escでキャンセル";
@@ -47,3 +46,4 @@
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "基本はフィラーや繰り返しを除去します。AI は Apple Intelligence（macOS 26）で言い直しや句読点も修正し、約1秒かかります。";
 "Stopped at the %d-minute limit" = "%d 分の上限で停止しました";
 "%d:%02d left" = "残り %d:%02d";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "音声エンジンを音声入力の合間も起動したままにし、再起動を待つ必要をなくします。Apple のモデルではメモリを約 6 MB、Whistle では 40 MB 多く使います。";

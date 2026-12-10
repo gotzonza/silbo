@@ -39,6 +39,7 @@ memory while you actually use it.
   Apple Intelligence's on-device model (Foundation Models, macOS 26+). If that model isn't available it
   falls back to Basic. Off by default.
 - **Hold or toggle**: hold the shortcut while you talk, or press once to start and again to stop. `esc` cancels.
+  Dictations can last up to 15 minutes.
 - **Live feedback**: a floating pill with sound bars that move as you speak.
 - **7 languages**: Spanish, English, German, French, Italian, Dutch and Polish.
 
@@ -60,8 +61,21 @@ memory while you actually use it.
 - AI cleanup also runs in the helper (a `clean` request carrying text instead of audio), so the menu bar
   app never loads a language model either.
 - The engine starts loading the model while you are still speaking, so there is no cold-start wait.
-- It exits after 1 / 3 / 10 minutes without use (configurable), or as soon as the app quits: it dies
-  when its stdin closes, so no orphan processes are left behind.
+- It exits after 3 minutes without use (or never, with *Keep the model always loaded* in Settings), or as
+  soon as the app quits: it dies when its stdin closes, so no orphan processes are left behind.
+- Long dictations are cut at pauses and transcribed while you speak, so releasing the shortcut only has
+  to finish the last few seconds. A recording can last up to 15 minutes; the pill counts down the last
+  two, and at the limit it stops and transcribes. AI cleanup works in chunks of about 1,500 characters
+  to fit the on-device model's context.
+
+### Logs
+
+Silbo logs each dictation (segments, timings, retries, engine restarts; never the text itself) to the
+unified log:
+
+```sh
+/usr/bin/log show --last 30m --predicate 'subsystem == "dev.silbo.Silbo"' --info
+```
 
 ### Memory
 
@@ -128,7 +142,7 @@ swift build -c release
 | `Sources/CCactus` | Minimal C bridge to `libcactus` |
 | `vendor/cactus` | `libcactus.a` 4.2.2 (macOS arm64) + header + license |
 | `install.sh` | One-step install: model download, build, copy to /Applications |
-| `scripts/` | App bundle build and icon generator |
+| `scripts/` | App bundle build, release (notarized DMG) and icon generator |
 
 ## Credits
 

@@ -28,7 +28,6 @@
 "Press %@ to dictate" = "按 %@开始听写";
 "Press %@ to start and stop" = "按 %@开始和停止";
 "Keep the model always loaded" = "始终保持模型加载";
-"Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow." = "多占用约 40 MB 内存，但听写无需等待模型加载。如果听写失败或较慢，请打开此项。";
 "Esc cancels the recording." = "按 Esc 取消录音。";
 "Cancel Dictation" = "取消听写";
 "esc to cancel" = "按 esc 取消";
@@ -47,3 +46,4 @@
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "基础模式移除口头禅和重复。AI 模式还会用 Apple Intelligence（macOS 26）修正自我更正和标点，约多花一秒。";
 "Stopped at the %d-minute limit" = "已达到 %d 分钟上限，已停止";
 "%d:%02d left" = "剩余 %d:%02d";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "在两次听写之间保持语音引擎运行，无需再次启动。使用 Apple 模型时约多占用 6 MB 内存，使用 Whistle 时约多占用 40 MB。";

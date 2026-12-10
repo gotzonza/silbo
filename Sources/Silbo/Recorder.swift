@@ -3,7 +3,13 @@ import AVFoundation
 /// Captura del micrófono a 16 kHz mono Float32. El AVAudioEngine solo existe mientras se graba.
 final class Recorder {
     private var engine: AVAudioEngine?
+    /// Audio aún no entregado por `onChunk` y, mientras la grabación dure ≤ `keepAllSeconds`, también el ya
+    /// entregado (para poder transcribirla entera si falla un tramo). Protegido por `lock`.
     private var samples: [Float] = []
+    private var total = 0         // muestras grabadas en total (protegido por `lock`)
+    private var trimmed = false   // ya se descartó audio entregado (protegido por `lock`)
+    /// Hasta esta duración se guarda la grabación entera; pasada, solo lo que falta por entregar.
+    static let keepAllSeconds = 120
     private let lock = NSLock()
     private var session = 0   // protegido por `lock`; descarta buffers de grabaciones ya paradas
     /// Parar AVAudioEngine puede tardar segundos (memoria justa, micro Bluetooth): nunca en el hilo principal.
@@ -27,7 +33,7 @@ final class Recorder {
     var isRecording: Bool { engine != nil }
 
     /// Segundos grabados hasta ahora en la grabación en curso.
-    var recordedSeconds: Int { lock.withLock { samples.count } / 16000 }
+    var recordedSeconds: Int { lock.withLock { total } / 16000 }
 
     static var hasMicAccess: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
 
@@ -50,7 +56,7 @@ final class Recorder {
         else { throw NSError(domain: "silbo", code: 1) }
 
         lock.lock()
-        samples.removeAll(keepingCapacity: false); delivered = 0; session += 1
+        samples.removeAll(keepingCapacity: false); delivered = 0; total = 0; trimmed = false; session += 1
         limitHit = false; convertErrors = 0
         let mine = session
         lock.unlock()
@@ -84,8 +90,9 @@ final class Recorder {
             self.lock.lock()
             var reachedLimit = false
             if self.session == mine {
-                if self.samples.count < Recorder.maxSeconds * 16000 {
-                    self.samples.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(out.frameLength)))
+                if self.total < Recorder.maxSeconds * 16000 {
+                    self.samples.append(contentsOf: UnsafeBufferPointer(start: ch, count: n))
+                    self.total += n
                 } else if !self.limitHit {
                     self.limitHit = true
                     reachedLimit = true
@@ -109,31 +116,39 @@ final class Recorder {
         lock.lock()
         let chunk = samples.count - delivered >= Recorder.chunkSeconds * 16000 ? Array(samples[delivered...]) : []
         delivered += chunk.count
+        if total > Recorder.keepAllSeconds * 16000 {
+            // Ya no se transcribirá entera: lo entregado sobra (15 min serían ~57 MB).
+            samples.removeFirst(delivered)
+            delivered = 0
+            trimmed = true
+        }
         lock.unlock()
         if !chunk.isEmpty { onChunk?(chunk) }
     }
 
-    /// Para la grabación y devuelve al instante todas las muestras y las que `onChunk` aún no entregó;
-    /// el motor de audio se libera en segundo plano.
-    func stop() -> (all: [Float], rest: [Float]) {
-        guard let engine else { return ([], []) }
+    /// Para la grabación y devuelve al instante el total de muestras grabadas, la grabación entera (solo si
+    /// dura ≤ `keepAllSeconds`) y lo que `onChunk` aún no entregó; el motor de audio se libera en segundo plano.
+    func stop() -> (count: Int, all: [Float]?, rest: [Float]) {
+        guard let engine else { return (0, nil, []) }
         self.engine = nil
         chunkTimer?.invalidate()
         chunkTimer = nil
         lock.lock()
         session += 1
-        let all = samples
+        let count = total
+        let all = trimmed ? nil : samples
         let rest = Array(samples[min(delivered, samples.count)...])
         let errors = convertErrors
         samples = []
         delivered = 0
+        total = 0
         lock.unlock()
-        Log.dictation.info("Grabación parada: \(seconds(all.count), privacy: .public)")
+        Log.dictation.info("Grabación parada: \(seconds(count), privacy: .public)")
         if errors > 0 { Log.dictation.error("\(errors, privacy: .public) búferes de audio no se pudieron convertir") }
         Recorder.teardown.async {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
         }
-        return (all, rest)
+        return (count, all, rest)
     }
 }

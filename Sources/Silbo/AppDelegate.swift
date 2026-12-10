@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let modelMenu = NSMenu()
     private lazy var settingsWindow = SettingsWindow()
     private var activeModel = Settings.model
+    private var flashID = 0   // el último mensaje de `flash` es el único que se borra a sí mismo
 
     private var language: String {
         get { Settings.language }
@@ -33,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.removeObject(forKey: "whisperMode")   // ajuste de una versión antigua
         buildMenu()
         setIcon(.idle)
         signal(SIGPIPE, SIG_IGN)   // escribir a un motor muerto no debe matar la app
@@ -143,7 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for it in languageMenu.items { it.state = (it.representedObject as? String) == language ? .on : .off }
         for it in modelMenu.items { it.state = (it.representedObject as? String) == Settings.model.rawValue ? .on : .off }
         loginItem.state = Settings.launchAtLogin ? .on : .off
-        memoryItem.title = String(format: L("Memory: %.0f MB"), footprintMB())
+        // La app más el motor, si está en marcha (el modelo de Apple vive en un servicio del sistema aparte).
+        let engineMB = engine.enginePID.map { footprintMB(pid: $0) } ?? 0
+        memoryItem.title = String(format: L("Memory: %.0f MB"), footprintMB() + engineMB)
     }
 
     @objc private func pickLanguage(_ sender: NSMenuItem) { language = sender.representedObject as? String ?? "es" }
@@ -179,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard ok else { self.flash(L("Microphone permission missing")); return }
             if !Paster.canPaste { Paster.askForAccessibility() }
             do {
-                self.engine.warmUp()
+                self.engine.beginDictation()
                 self.recorder.onLevel = { [weak self] level in self?.overlay.push(level: level) }
                 let lang = self.language
                 self.segmenter = Segmenter()
@@ -209,16 +213,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard recorder.isRecording else { return }
         overlay.showTranscribing()   // antes de nada: que se vea al instante que hemos dejado de escuchar
         stopCountdown()
-        let (pcm, unsent) = recorder.stop()
+        let (count, all, unsent) = recorder.stop()
         let rest = segmenter.take() + unsent
         escKey = nil
         statusItem.button?.contentTintColor = nil
-        guard pcm.count > 16000 * 3 / 10 else {   // < 0,3 s: ignorar
+        guard count > 16000 * 3 / 10 else {   // < 0,3 s: ignorar
             setIcon(.idle); overlay.hide(); engine.cancelStream(); engine.scheduleIdle(); return
         }
         busy = true
         setIcon(.busy)
-        engine.finish(rest: rest, all: pcm, language: language) { [weak self] text in
+        engine.finish(rest: rest, all: all, count: count, language: language) { [weak self] text in
             guard let self else { return }
             self.busy = false
             self.setIcon(.idle)
@@ -266,10 +270,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func flash(_ message: String) {
+        flashID += 1
+        let id = flashID
         statusItem.button?.toolTip = message
         statusItem.button?.title = " " + message
         statusItem.length = NSStatusItem.variableLength
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            guard id == self.flashID else { return }   // otro mensaje más reciente sigue visible
             self.statusItem.button?.title = ""
             self.statusItem.button?.toolTip = nil
             self.statusItem.length = NSStatusItem.squareLength

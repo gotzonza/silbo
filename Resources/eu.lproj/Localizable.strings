@@ -28,7 +28,6 @@
 "Press %@ to dictate" = "Sakatu %@ diktatzeko";
 "Press %@ to start and stop" = "Sakatu %@ hasteko eta gelditzeko";
 "Keep the model always loaded" = "Eduki eredua beti kargatuta";
-"Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow." = "40 MB inguru memoria gehiago erabiltzen du, baina diktaketak ez du inoiz eredua kargatu arte itxaron behar. Aktibatu diktaketak huts egiten badu edo motel badoa.";
 "Esc cancels the recording." = "Esc-ek grabazioa bertan behera uzten du.";
 "Cancel Dictation" = "Utzi diktaketa";
 "esc to cancel" = "esc uzteko";
@@ -47,3 +46,4 @@
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Oinarrizkoak betegarriak eta errepikapenak kentzen ditu. IArekin zuzenketak eta puntuazioa ere konpontzen ditu Apple Intelligence-rekin (macOS 26), segundo bat inguru gehituta.";
 "Stopped at the %d-minute limit" = "%d minutuko mugan gelditua";
 "%d:%02d left" = "%d:%02d falta dira";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Ahots-motorra martxan mantentzen du diktaketen artean, berriro abiarazi behar ez dezan. 6 MB inguru memoria gehiago erabiltzen ditu Appleren ereduarekin, eta 40 MB Whistlerekin.";

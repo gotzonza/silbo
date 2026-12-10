@@ -16,7 +16,7 @@ enum Paster {
     @discardableResult
     static func paste(_ text: String) -> Bool {
         let pb = NSPasteboard.general
-        let previous = pb.string(forType: .string)
+        let previous = snapshot(pb)
         pb.clearContents()
         pb.setString(text, forType: .string)
         let ours = pb.changeCount
@@ -36,10 +36,22 @@ enum Paster {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 guard pb.changeCount == ours else { return }
                 pb.clearContents()
-                if let previous { pb.setString(previous, forType: .string) }
+                if !previous.isEmpty { pb.writeObjects(previous) }
             }
         }
         return true
+    }
+
+    /// Copia de todo lo que hay en el portapapeles, con todos sus tipos (imágenes, archivos, texto con
+    /// formato…), no solo el texto plano.
+    private static func snapshot(_ pb: NSPasteboard) -> [NSPasteboardItem] {
+        (pb.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for type in item.types {
+                if let data = item.data(forType: type) { copy.setData(data, forType: type) }
+            }
+            return copy
+        }
     }
 
     private static func waitForModifiersReleased(deadline: Date, then action: @escaping () -> Void) {

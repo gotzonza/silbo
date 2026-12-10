@@ -28,7 +28,6 @@
 "Press %@ to dictate" = "Druk op %@ om te dicteren";
 "Press %@ to start and stop" = "Druk op %@ om te starten en te stoppen";
 "Keep the model always loaded" = "Model altijd geladen houden";
-"Uses about 40 MB more memory, but dictation never has to wait for the model. Turn it on if dictation fails or feels slow." = "Gebruikt zo'n 40 MB meer geheugen, maar het dicteren hoeft nooit op het model te wachten. Zet dit aan als dicteren mislukt of traag is.";
 "Esc cancels the recording." = "Esc annuleert de opname.";
 "Cancel Dictation" = "Dicteren annuleren";
 "esc to cancel" = "esc om te annuleren";
@@ -47,3 +46,4 @@
 "Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second." = "Basis verwijdert stopwoorden en herhalingen. Met AI worden ook zelfcorrecties en interpunctie verbeterd met Apple Intelligence (macOS 26); kost ongeveer een seconde extra.";
 "Stopped at the %d-minute limit" = "Gestopt bij de limiet van %d minuten";
 "%d:%02d left" = "nog %d:%02d";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Houdt de spraakengine actief tussen dicteersessies, zodat die nooit opnieuw hoeft te starten. Gebruikt ongeveer 6 MB meer geheugen met het model van Apple, 40 MB met Whistle.";

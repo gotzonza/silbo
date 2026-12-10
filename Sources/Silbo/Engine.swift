@@ -4,13 +4,13 @@ import Foundation
 /// SpeechTranscriber de Apple).
 ///
 /// El motor se arranca al empezar a dictar y se cierra tras `idleMinutes` sin uso: al morir el
-/// proceso, macOS recupera toda su memoria. Con `idleMinutes == 0` se queda siempre cargado.
+/// proceso, macOS recupera toda su memoria. Con `idleMinutes == 0` (Ajustes > mantener el modelo
+/// cargado) se queda siempre en marcha.
 final class Engine {
     static let languages: [(code: String, name: String)] = [
         ("es", "Español"), ("en", "English"), ("de", "Deutsch"), ("fr", "Français"),
         ("it", "Italiano"), ("nl", "Nederlands"), ("pl", "Polski"),
     ]
-    static let idleChoices = [1, 3, 10, 0]
 
     /// Motores de transcripción. Apple necesita macOS 26 (SpeechAnalyzer).
     enum Model: String, CaseIterable {
@@ -29,12 +29,9 @@ final class Engine {
         }
     }
 
-    var idleMinutes: Int {
-        get { UserDefaults.standard.object(forKey: "idleMinutes") as? Int ?? 3 }
-        set { UserDefaults.standard.set(newValue, forKey: "idleMinutes"); DispatchQueue.main.async { self.scheduleIdle() } }
-    }
+    private var idleMinutes: Int { UserDefaults.standard.object(forKey: "idleMinutes") as? Int ?? 3 }
 
-    /// PID del motor si está en marcha (seguro de leer desde cualquier hilo).
+    /// PID del motor si está en marcha (seguro de leer desde cualquier hilo), para medir su memoria.
     var enginePID: pid_t? { lock.withLock { _pid > 0 ? _pid : nil } }
 
     private let queue = DispatchQueue(label: "silbo.engine", qos: .userInitiated)
@@ -50,9 +47,11 @@ final class Engine {
     // audio de los que fallaron, para reintentarlos al cerrar.
     private var parts: [String?] = []
     private var failed: [Int: [Float]] = [:]
-    /// Hasta esta duración, si un tramo no sale ni reintentando, se transcribe el dictado entero de golpe.
-    /// Más largo no: el modelo no está pensado para tanto audio seguido.
-    private static let wholeFallbackSeconds = 120
+    /// Motor fijado al empezar el dictado: cambiarlo en Ajustes a mitad no lo parte entre dos motores.
+    private var dictationModel: Model?
+    /// Tamaño máximo de cada trozo de la limpieza con IA: el modelo de Apple Intelligence tiene un contexto
+    /// de ~4096 tokens (instrucciones + texto + respuesta), así que un dictado largo no cabe de una vez.
+    private static let cleanChunkChars = 1500
 
     // MARK: API
 
@@ -61,6 +60,16 @@ final class Engine {
         cancelIdle()
         touch()
         queue.async { _ = self.ensureRunning() }
+    }
+
+    /// Empieza un dictado: fija el motor elegido ahora y lo arranca.
+    func beginDictation() {
+        cancelIdle()
+        touch()
+        queue.async {
+            self.dictationModel = Settings.model
+            _ = self.ensureRunning()
+        }
     }
 
     // MARK: Por tramos (transcribir mientras se habla)
@@ -72,8 +81,9 @@ final class Engine {
     }
 
     /// Cierra el dictado: transcribe lo que falta, reintenta los tramos que fallaron y los une en orden.
-    /// Devuelve el texto en el hilo principal.
-    func finish(rest: [Float], all: [Float], language: String, completion: @escaping (String?) -> Void) {
+    /// `all` (la grabación entera, solo si es corta) sirve de último recurso. Devuelve el texto en el hilo
+    /// principal.
+    func finish(rest: [Float], all: [Float]?, count: Int, language: String, completion: @escaping (String?) -> Void) {
         cancelIdle()
         touch()
         queue.async {
@@ -84,7 +94,8 @@ final class Engine {
             }
             let missing = self.parts.indices.filter { self.parts[$0] == nil }
             var text: String?
-            if !missing.isEmpty, all.count <= Self.wholeFallbackSeconds * 16000 {
+            // El motor no acepta más de 130 s seguidos.
+            if !missing.isEmpty, let all, all.count <= Recorder.keepAllSeconds * 16000 {
                 Log.engine.error("Tramos sin transcribir: \(missing.map { $0 + 1 }, privacy: .public); transcribiendo todo de golpe")
                 text = self.request(all, language)
             }
@@ -94,10 +105,11 @@ final class Engine {
                 }
                 text = self.parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
             }
-            Log.engine.info("Dictado cerrado: \(seconds(all.count), privacy: .public), \(self.parts.count, privacy: .public) tramos, \(text?.count ?? 0, privacy: .public) caracteres")
+            Log.engine.info("Dictado cerrado: \(seconds(count), privacy: .public), \(self.parts.count, privacy: .public) tramos, \(text?.count ?? 0, privacy: .public) caracteres")
             self.parts = []
             self.failed = [:]
             if let raw = text, !raw.isEmpty { text = self.clean(raw) }
+            self.dictationModel = nil
             DispatchQueue.main.async {
                 self.touch()
                 self.scheduleIdle()
@@ -132,6 +144,7 @@ final class Engine {
         queue.async {
             self.parts = []
             self.failed = [:]
+            self.dictationModel = nil
         }
     }
 
@@ -170,7 +183,7 @@ final class Engine {
     // MARK: Proceso (solo en `queue`)
 
     private func ensureRunning() -> Bool {
-        let wanted = Settings.model
+        let wanted = dictationModel ?? Settings.model
         if let p = process, p.isRunning, processModel == wanted { return true }
         stopProcess()
 
@@ -238,7 +251,20 @@ final class Engine {
         switch Settings.cleanup {
         case .off: return text
         case .basic: return TextCleanup.basic(text)
-        case .ai: return cleanRequest(text) ?? TextCleanup.basic(text)
+        case .ai:
+            // Por trozos (cortados entre frases) para no pasarse del contexto del modelo; un trozo que falle
+            // se queda con la limpieza básica.
+            let chunks = TextCleanup.chunks(text, maxChars: Self.cleanChunkChars)
+            var fellBack = 0
+            let cleaned = chunks.map { chunk -> String in
+                if let c = cleanRequest(chunk) { return c }
+                fellBack += 1
+                return TextCleanup.basic(chunk)
+            }
+            if fellBack > 0 {
+                Log.engine.notice("Limpieza con IA no disponible en \(fellBack, privacy: .public) de \(chunks.count, privacy: .public) trozos; se usó la básica")
+            }
+            return cleaned.joined(separator: " ")
         }
     }
 
