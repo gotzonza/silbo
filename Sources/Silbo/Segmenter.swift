@@ -9,6 +9,7 @@ struct Segmenter {
     static let maxSeconds = 25      // sin pausas, cortar igualmente por el punto más silencioso
     static let frame = rate / 50    // 20 ms
     static let pauseFrames = 15     // 300 ms de silencio cuentan como pausa
+    static let longPauseFrames = 50 // 1 s: se corta aunque aún no se haya vuelto a hablar
 
     private(set) var pending: [Float] = []
 
@@ -27,8 +28,10 @@ struct Segmenter {
         return pending
     }
 
-    /// Mitad de la última pausa tras los primeros `minSeconds / 2` s; o, pasados `maxSeconds`, el tramo
-    /// de 300 ms más silencioso de la segunda mitad.
+    /// Mitad de la pausa más larga tras los primeros `minSeconds / 2` s (en empate, la última); o, pasados
+    /// `maxSeconds`, el tramo de 300 ms más silencioso de la segunda mitad. Una pausa solo corta si ya ha
+    /// terminado (se ha vuelto a hablar) o si dura `longPauseFrames`: así no se corta en mitad de una
+    /// pausa para pensar y, entre varias, se elige la que más probablemente separa dos frases.
     private func cutPoint() -> Int? {
         let db = Self.levels(pending)
         guard db.count > Self.pauseFrames * 2 else { return nil }
@@ -36,15 +39,17 @@ struct Segmenter {
         let threshold = floor + 8
         let start = Self.minSeconds * 50 / 2
 
-        var best: Int?
+        var best: (at: Int, length: Int)?
         var run = 0
         for i in start..<db.count {
             run = db[i] < threshold ? run + 1 : 0
-            if run >= Self.pauseFrames, i + 1 == db.count || db[i + 1] >= threshold {
-                best = i - run / 2
+            let ended = i + 1 < db.count && db[i + 1] >= threshold
+            let open = i + 1 == db.count && run >= Self.longPauseFrames
+            if run >= Self.pauseFrames, ended || open, run >= (best?.length ?? 0) {
+                best = (i - run / 2, run)
             }
         }
-        if let best { return best * Self.frame }
+        if let best { return best.at * Self.frame }
 
         guard pending.count >= Self.maxSeconds * Self.rate else { return nil }
         var quietest = db.count / 2, lowest = Float.infinity

@@ -108,7 +108,7 @@ final class Engine {
             Log.engine.info("Dictado cerrado: \(seconds(count), privacy: .public), \(self.parts.count, privacy: .public) tramos, \(text?.count ?? 0, privacy: .public) caracteres")
             self.parts = []
             self.failed = [:]
-            if let raw = text, !raw.isEmpty { text = self.clean(raw) }
+            if let raw = text, !raw.isEmpty { text = self.clean(raw, language: language) }
             self.dictationModel = nil
             DispatchQueue.main.async {
                 self.touch()
@@ -247,7 +247,11 @@ final class Engine {
     }
 
     /// Aplica la limpieza elegida. Si la de IA no está disponible o falla, la básica.
-    private func clean(_ text: String) -> String {
+    private func clean(_ raw: String, language: String) -> String {
+        guard Settings.cleanup != .off else { return raw }
+        // Puntos puestos en las pausas para pensar ("mira las. Los tamaños"): se quitan antes de limpiar
+        // para que la IA reciba la frase entera.
+        let text = TextCleanup.mergeBrokenSentences(raw, language: language)
         switch Settings.cleanup {
         case .off: return text
         case .basic: return TextCleanup.basic(text)

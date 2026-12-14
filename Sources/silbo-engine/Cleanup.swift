@@ -21,6 +21,10 @@ enum Cleanup {
         - Remove stutters and accidental repetitions.
         - When the speaker corrects themselves ("el martes, no, el miércoles"), keep only the correction.
         - Fix punctuation, capitalization and obvious transcription typos.
+        - The speech recognizer puts a period wherever the speaker paused to think, even mid-sentence. \
+        Join sentence fragments that belong together into one sentence: "Revisa los proyectos y mira las. \
+        Los tamaños que tienen. Y ordénalos por. Por lo que ocupan" → "Revisa los proyectos y mira los \
+        tamaños que tienen y ordénalos por lo que ocupan."
         - Keep the same language, meaning, tone, person and wording otherwise. Do not summarize, \
         translate, add or answer anything.
         """
