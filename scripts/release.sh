@@ -3,16 +3,17 @@
 # y lo sube como GitHub Release. La versión sale de CFBundleShortVersionString en Resources/Info.plist.
 #
 # Requisitos (una sola vez):
-#   1. Certificado "Developer ID Application" del equipo personal en el llavero
+#   1. Certificado "Developer ID Application" en el llavero
 #      (Xcode > Settings > Accounts > Manage Certificates > + > Developer ID Application).
 #   2. Credenciales de notarización guardadas en el llavero:
-#        xcrun notarytool store-credentials silbo --apple-id <tu Apple ID> --team-id L4N77Q65SP
+#        xcrun notarytool store-credentials silbo --apple-id <tu Apple ID> --team-id <Team ID>
+#   Con varios equipos con Developer ID, elige uno con TEAM_ID=<Team ID>.
 #
 # Uso: ./scripts/release.sh            (DRY_RUN=1 para no subir nada a GitHub)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-TEAM_ID="${TEAM_ID:-L4N77Q65SP}"
+TEAM_ID="${TEAM_ID:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-silbo}"
 REPO="${REPO:-gotzonza/silbo}"
 
@@ -23,8 +24,12 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resource
 TAG="v$VERSION"
 DMG="build/Silbo-$VERSION.dmg"
 
-SIGN_ID=$(security find-identity -v -p codesigning | awk -v t="($TEAM_ID)" '/Developer ID Application/ && index($0, t) {print $2; exit}')
-[[ -n "$SIGN_ID" ]] || fail "No 'Developer ID Application' certificate for team $TEAM_ID in the keychain."
+# En "Developer ID Application: Nombre (XXXXXXXXXX)" lo de los paréntesis es el Team ID.
+CERT=$(security find-identity -v -p codesigning | grep "Developer ID Application" | grep -F "(${TEAM_ID}" | head -1 || true)
+[[ -n "$CERT" ]] || fail "No 'Developer ID Application' certificate${TEAM_ID:+ for team $TEAM_ID} in the keychain."
+SIGN_ID=$(awk '{print $2}' <<< "$CERT")
+TEAM_ID=$(sed -E 's/.*\(([A-Z0-9]{10})\)".*/\1/' <<< "$CERT")
+echo "Signing as: $(sed -E 's/.*"(.*)"/\1/' <<< "$CERT")"
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 \
     || fail "No notarization credentials. Run: xcrun notarytool store-credentials $NOTARY_PROFILE --apple-id <Apple ID> --team-id $TEAM_ID"
 if [[ "${DRY_RUN:-0}" != 1 ]]; then
