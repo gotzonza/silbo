@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple">
+  <img alt="Tested on macOS 27" src="https://img.shields.io/badge/tested%20on-macOS%2027-black?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device" src="https://img.shields.io/badge/audio-never%20leaves%20your%20Mac-2ea44f">
@@ -27,8 +27,7 @@ Silbo transcribes locally with Apple's own speech model (SpeechAnalyzer, macOS 2
 memory while you actually use it.
 
 - **100% local**: audio is transcribed on your Mac and never sent anywhere.
-- **Two models**: Apple's SpeechTranscriber (default on macOS 26+, much more accurate) or Whistle (17 MB,
-  works from macOS 14). Switch from the menu bar or Settings.
+- **Two models**: Apple's SpeechTranscriber (default on macOS 26+, much more accurate) or Whistle (17 MB). Switch from the menu bar or Settings.
 - **Tiny footprint**: ~15 MB idle. The speech engine is a separate process that starts when you begin
   speaking and shuts down after a few idle minutes.
 - **Fast**: 7 s of Spanish speech transcribed in ~0.3 s (Apple) or ~0.1 s (Whistle) on Apple Silicon,
@@ -92,7 +91,7 @@ Apple (macOS 27, 7 s of audio): helper ~6 MB footprint (18 MB RSS); the system s
 
 ## Install
 
-Requires an Apple Silicon Mac with macOS 14 or later.
+Requires an Apple Silicon Mac. Tested on macOS 27; older versions (from macOS 14) may work but are untested.
 
 ### Download
 

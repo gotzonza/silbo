@@ -79,6 +79,6 @@ fi
 step "Publishing GitHub release $TAG"
 gh release create "$TAG" "$DMG" --repo "$REPO" --title "Silbo $VERSION" --notes "Download **Silbo-$VERSION.dmg**, open it and drag Silbo to Applications.
 
-Requires an Apple Silicon Mac with macOS 14 or later. Signed and notarized by Apple.
+Requires an Apple Silicon Mac. Tested on macOS 27; older versions may work but are untested. Signed and notarized by Apple.
 On first use, allow Microphone (to record) and Accessibility (to paste) access."
 printf '\nDone: https://github.com/%s/releases/tag/%s\n' "$REPO" "$TAG"
