@@ -34,6 +34,16 @@ struct Shortcut: Equatable {
         self.modifiers = modifiers
     }
 
+    /// One entry per key, for drawing them as keycaps: ["⌃", "⌥", "Space"].
+    var parts: [String] {
+        var p: [String] = usesFn ? ["fn"] : []
+        if modifiers & controlKey != 0 { p.append("⌃") }
+        if modifiers & optionKey != 0 { p.append("⌥") }
+        if modifiers & shiftKey != 0 { p.append("⇧") }
+        if modifiers & cmdKey != 0 { p.append("⌘") }
+        return p + [Shortcut.keyName(keyCode)]
+    }
+
     /// macOS-style text: "⌃⌥Space", "⌘⇧D", "F5", "fn⌃Space".
     var display: String {
         var s = usesFn ? "fn" : ""
@@ -83,67 +93,4 @@ struct Shortcut: Equatable {
             return s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : s
         }
     }
-}
-
-/// Button that records a shortcut: click it, type the combination and it is saved. Esc cancels.
-final class ShortcutRecorder: NSButton {
-    static let began = Notification.Name("silbo.shortcutRecordingBegan")
-    static let ended = Notification.Name("silbo.shortcutRecordingEnded")
-
-    var onChange: (Shortcut) -> Void = { _ in }
-    /// Silbo shortcuts that can't be duplicated (all are unregistered while recording).
-    var taken: () -> [Shortcut] = { [] }
-    var shortcut = Shortcut.default { didSet { updateTitle() } }
-    private var monitor: Any?
-
-    init() {
-        super.init(frame: .zero)
-        bezelStyle = .rounded
-        target = self
-        action = #selector(toggle)
-        updateTitle()
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func toggle() { monitor == nil ? start() : stop() }
-
-    private func start() {
-        // While recording, the current shortcut is unregistered so it can be typed again.
-        NotificationCenter.default.post(name: Self.began, object: nil)
-        title = L("Type shortcut…")
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
-            guard let self else { return event }
-            if event.type == .leftMouseDown {
-                if event.window != self.window || !self.frame.contains(self.superview?.convert(event.locationInWindow, from: nil) ?? .zero) {
-                    self.stop()
-                }
-                return event
-            }
-            if event.keyCode == kVK_Escape, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isDisjoint(with: [.control, .option, .command, .shift]) {
-                self.stop()
-                return nil
-            }
-            guard let s = Shortcut(event: event) else { NSSound.beep(); return nil }
-            guard HotKey.isAvailable(s) else { NSSound.beep(); return nil }   // used by another app or the system
-            guard !self.taken().contains(s) else { NSSound.beep(); return nil }   // used by another Silbo shortcut
-            self.shortcut = s
-            self.onChange(s)   // before stop(): the new shortcut gets registered as soon as it finishes
-            self.stop()
-            return nil
-        }
-    }
-
-    private func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-        updateTitle()
-        NotificationCenter.default.post(name: Self.ended, object: nil)
-    }
-
-    /// Stops recording without changing the shortcut (e.g. when the window closes).
-    func cancel() { if monitor != nil { stop() } }
-
-    private func updateTitle() { title = shortcut.display }
-
 }

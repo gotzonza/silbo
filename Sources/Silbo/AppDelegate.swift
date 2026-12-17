@@ -39,7 +39,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let updater = Updater()
     private let languageMenu = NSMenu()
     private let modelMenu = NSMenu()
-    private lazy var settingsWindow = SettingsWindow()
     private var activeModel = Settings.model
     private var flashID = 0   // the latest `flash` message is the only one that clears itself
 
@@ -57,10 +56,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerHotKey()
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(settingsChanged), name: Settings.changed, object: nil)
-        nc.addObserver(self, selector: #selector(unregisterHotKey), name: ShortcutRecorder.began, object: nil)
-        nc.addObserver(self, selector: #selector(registerHotKey), name: ShortcutRecorder.ended, object: nil)
+        // Messages from the settings/onboarding process (see UIProcess).
+        IPC.observe(.settingsChanged) { NotificationCenter.default.post(name: Settings.changed, object: nil) }
+        IPC.observe(.shortcutRecordingBegan) { [weak self] in self?.unregisterHotKey() }
+        IPC.observe(.shortcutRecordingEnded) { [weak self] in self?.registerHotKey() }
+        IPC.observe(.checkForUpdates) { [weak self] in self?.updater.checkForUpdates(nil) }
+        IPC.observe(.quitSilbo) { NSApp.terminate(nil) }
         if Settings.keepModelLoaded { engine.warmUp() }
         speaker.onFinish = { [weak self] in self?.stopReading() }
+        if !Settings.onboarded { UIProcess.open(.onboarding) }
     }
 
     @objc private func settingsChanged() {
@@ -99,7 +103,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         readHotKey = nil
     }
 
-    func applicationWillTerminate(_ notification: Notification) { engine.shutdown() }
+    func applicationWillTerminate(_ notification: Notification) {
+        engine.shutdown()
+        UIProcess.closeAll()
+    }
 
     // MARK: Menu
 
@@ -238,9 +245,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLogin() { Settings.launchAtLogin.toggle() }
 
-    @objc private func openSettings() { settingsWindow.show() }
+    @objc private func openSettings() { UIProcess.open(.settings) }
 
-    @objc private func openAbout() { About.show() }
+    @objc private func openAbout() { UIProcess.open(.settings, section: "about") }
 
     @objc private func toggleFromMenu() { recorder.isRecording ? end() : begin() }
 

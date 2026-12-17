@@ -77,6 +77,9 @@ memory while you actually use it.
 ```
 
 - The menu bar app does not link any speech runtime; it only talks to the helper process.
+- Settings and the first-launch onboarding open in their own short-lived process (the same app started
+  with `--ui`): SwiftUI keeps about 20 MB around after its window closes, so it gets a process that
+  exits with the window and the menu bar app never grows.
 - With Apple's model the helper is a thin bridge (~6 MB): the model itself runs in macOS's speech service
   (`localspeechrecognition`, shared with system dictation), which loads it on demand and frees it
   afterwards. The first dictation in each language downloads the model once (it can take a minute).
@@ -189,7 +192,8 @@ To try the model without the app:
 
 | Path | What |
 |---|---|
-| `Sources/Silbo` | Menu bar app: hotkey, recorder, overlay, paster, settings, updates |
+| `Sources/Silbo` | Menu bar app: hotkey, recorder, overlay, paster, updates |
+| `Sources/Silbo/UI` | Settings and onboarding (SwiftUI), run in a separate short-lived process |
 | `Sources/SilboCore` | Pure logic shared with the tests: text cleanup, segmentation, vocabulary, replacements, history |
 | `Sources/silbo-engine` | Helper process that transcribes over stdin/stdout with Whistle or, with `--apple`, Apple's SpeechAnalyzer (`Apple.swift`) |
 | `Sources/silbo-probe` | CLI to measure memory and transcribe a WAV file |

@@ -11,7 +11,9 @@ Silbo's whole point is to stay small and private. Changes are easiest to accept 
 - **~15 MB idle.** The menu bar app must not link a speech or language model runtime. Anything heavy
   belongs in `silbo-engine`, which only runs while you dictate. Check *Memory* in the menu before and
   after your change.
-- **AppKit, not SwiftUI**, in the menu bar app (SwiftUI adds memory at launch).
+- **SwiftUI only in the UI process.** Settings and onboarding run in a separate, short-lived process
+  (the same executable started with `--ui`, see `UIProcess.swift`) because SwiftUI keeps ~20 MB after its
+  window closes. The menu bar app itself stays AppKit.
 - **Never log what the user says.** Log timings, sizes and errors with `Log.dictation` / `Log.engine`.
 
 ## Getting started
@@ -34,7 +36,8 @@ Development" certificate in the keychain) so macOS keeps the Accessibility permi
 
 | Path | What |
 |---|---|
-| `Sources/Silbo` | Menu bar app (AppKit): hotkey, recorder, overlay, paster, settings, updates |
+| `Sources/Silbo` | Menu bar app (AppKit): hotkey, recorder, overlay, paster, updates |
+| `Sources/Silbo/UI` | Settings and onboarding (SwiftUI), shown by the short-lived UI process |
 | `Sources/SilboCore` | Pure logic with no AppKit: text cleanup, segmentation at pauses, vocabulary and replacements, history. Covered by tests. |
 | `Sources/silbo-engine` | Helper process: Whistle or Apple's SpeechAnalyzer, plus AI cleanup. Wire protocol at the top of `main.swift`. |
 | `Tests/SilboCoreTests` | Swift Testing suites |
