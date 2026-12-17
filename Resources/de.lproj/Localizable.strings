@@ -136,7 +136,6 @@
 "The menu bar app plus the speech engine, if it's running. This window runs separately and frees its memory when you close it." = "Die Menüleisten-App plus die Spracherkennung, falls sie läuft. Dieses Fenster läuft separat und gibt seinen Speicher beim Schließen frei.";
 "The text is pasted exactly as transcribed." = "Der Text wird genau so eingefügt, wie er transkribiert wurde.";
 "The voice is picked from the language of the text. Better voices can be downloaded in System Settings › Accessibility › Spoken Content." = "Die Stimme richtet sich nach der Sprache des Textes. Bessere Stimmen kannst du unter Systemeinstellungen › Bedienungshilfen › Gesprochene Inhalte laden.";
-"To paste your words into other apps, macOS needs you to turn Silbo on in Accessibility." = "Damit Silbo deine Worte in andere Apps einfügen kann, musst du es in den Bedienungshilfen aktivieren.";
 "Try it" = "Ausprobieren";
 "Undo" = "Widerrufen";
 "Updates" = "Updates";
@@ -148,3 +147,8 @@
 "anywhere to start and stop." = "überall, um zu starten und zu stoppen.";
 "anywhere, then talk." = "überall gedrückt, dann sprich.";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS fragt nur einmal. Das Audio wird auf diesem Mac transkribiert und nirgendwohin gesendet.";
+"Drag Silbo into the list to allow it" = "Ziehe Silbo in die Liste, um es zu erlauben";
+"Click + below the list and choose Silbo in Applications" = "Klicke unter der Liste auf + und wähle Silbo in „Programme“";
+"Turn on Silbo in the list" = "Aktiviere Silbo in der Liste";
+"Your Mac may ask for your password." = "Dein Mac fragt eventuell nach deinem Passwort.";
+"To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "Damit Silbo deine Worte in andere Apps einfügen kann, musst du es in den Systemeinstellungen erlauben. Silbo zeigt dir, wo.";

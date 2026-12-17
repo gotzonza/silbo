@@ -84,18 +84,17 @@ final class Permissions: ObservableObject {
         if accessibility != Paster.canPaste { accessibility = Paster.canPaste }
     }
 
+    /// First time: macOS's own prompt. After a refusal the switch is in System Settings, with a guide.
     func requestMicrophone() {
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             Recorder.requestAccess { [weak self] _ in self?.refresh() }
         } else {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+            PermissionGuide.shared.show(.microphone)
         }
     }
 
-    func requestAccessibility() {
-        Paster.askForAccessibility()
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-    }
+    /// Opens System Settings with a card to drag Silbo into the list (see PermissionGuide).
+    func requestAccessibility() { PermissionGuide.shared.show(.accessibility) }
 }
 
 /// "Allow" button that turns into a green check once the permission is granted.

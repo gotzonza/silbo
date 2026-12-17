@@ -136,7 +136,6 @@
 "The menu bar app plus the speech engine, if it's running. This window runs separately and frees its memory when you close it." = "L'app de la barra de menús més el motor de veu, si està en marxa. Aquesta finestra funciona a part i allibera la memòria en tancar-la.";
 "The text is pasted exactly as transcribed." = "El text s'enganxa tal com es transcriu.";
 "The voice is picked from the language of the text. Better voices can be downloaded in System Settings › Accessibility › Spoken Content." = "La veu es tria segons l'idioma del text. Pots baixar millors veus a Configuració del Sistema › Accessibilitat › Contingut parlat.";
-"To paste your words into other apps, macOS needs you to turn Silbo on in Accessibility." = "Per enganxar les teves paraules en altres apps, macOS necessita que activis Silbo a Accessibilitat.";
 "Try it" = "Prova-ho";
 "Undo" = "Desfés";
 "Updates" = "Actualitzacions";
@@ -148,3 +147,8 @@
 "anywhere to start and stop." = "a qualsevol lloc per començar i parar.";
 "anywhere, then talk." = "a qualsevol lloc i parla.";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS ho pregunta un sol cop. L'àudio es transcriu en aquest Mac i no s'envia enlloc.";
+"Drag Silbo into the list to allow it" = "Arrossega Silbo a la llista per permetre’l";
+"Click + below the list and choose Silbo in Applications" = "Fes clic a + sota la llista i tria Silbo a Aplicacions";
+"Turn on Silbo in the list" = "Activa Silbo a la llista";
+"Your Mac may ask for your password." = "És possible que el Mac et demani la contrasenya.";
+"To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "Per enganxar les teves paraules en altres apps, el macOS necessita que permetis Silbo a Configuració del Sistema. Silbo et mostra on.";

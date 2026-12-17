@@ -74,7 +74,7 @@ struct OnboardingView: View {
 
     private var accessibility: some View {
         StepLayout(title: L("Let Silbo type for you"),
-                   subtitle: L("To paste your words into other apps, macOS needs you to turn Silbo on in Accessibility.")) {
+                   subtitle: L("To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where.")) {
             PermissionCard(icon: "character.cursor.ibeam", title: L("Paste into apps"),
                            detail: L("Silbo only sends the paste keystroke. It never reads your screen."),
                            granted: permissions.accessibility, action: permissions.requestAccessibility)
