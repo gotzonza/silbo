@@ -5,7 +5,7 @@ import ApplicationServices
 /// Settings › "Insert text without using the clipboard" it first tries to set the text directly through
 /// Accessibility and only pastes if the app doesn't take it.
 enum Paster {
-    static var canPaste: Bool { AXIsProcessTrusted() }
+    static var canPaste: Bool { Accessibility.isTrusted }
 
     static func askForAccessibility() {
         let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
@@ -129,6 +129,29 @@ enum Paster {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: action)
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { waitForModifiersReleased(deadline: deadline, then: action) }
+        }
+    }
+}
+
+/// Whether Silbo has the Accessibility permission ("Device Control and Data Access" on macOS 27), checked
+/// without asking for it. On macOS 27 `AXIsProcessTrusted()` itself makes macOS show its permission prompt
+/// while the app has never been asked, which at launch came before the onboarding could explain anything.
+/// TCC's preflight answers without prompting; once macOS has an answer, the AX call is safe again.
+enum Accessibility {
+    private typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int32
+
+    private static let preflight: Preflight? = {
+        guard let handle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW),
+              let symbol = dlsym(handle, "TCCAccessPreflight") else { return nil }
+        return unsafeBitCast(symbol, to: Preflight.self)
+    }()
+
+    static var isTrusted: Bool {
+        // 0 granted, 1 refused, 2 never asked; -1 or no symbol: unknown.
+        switch preflight?("kTCCServiceAccessibility" as CFString, nil) {
+        case 0: return true
+        case 2: return false   // asking AX now would prompt
+        default: return AXIsProcessTrusted()
         }
     }
 }

@@ -147,8 +147,7 @@
 "anywhere to start and stop." = "em qualquer lugar para iniciar e parar.";
 "anywhere, then talk." = "em qualquer lugar e fale.";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "O macOS pergunta uma vez. O áudio é transcrito neste Mac e nunca é enviado para lugar nenhum.";
-"Drag Silbo into the list to allow it" = "Arraste o Silbo para a lista para permiti-lo";
-"Click + below the list and choose Silbo in Applications" = "Clique em + abaixo da lista e escolha o Silbo em Aplicativos";
 "Turn on Silbo in the list" = "Ative o Silbo na lista";
-"Your Mac may ask for your password." = "O Mac pode pedir sua senha.";
 "To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "Para colar suas palavras em outros apps, o macOS precisa que você permita o Silbo nos Ajustes do Sistema. O Silbo mostra onde.";
+"Not in the list? Drag this tile into it. Your Mac may ask for your password." = "Não está na lista? Arraste este bloco para ela. O Mac pode pedir sua senha.";
+"Not in the list? Click + below it and choose Silbo in Applications." = "Não está na lista? Clique em + abaixo dela e escolha o Silbo em Aplicativos.";

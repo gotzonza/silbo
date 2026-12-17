@@ -147,8 +147,7 @@
 "anywhere to start and stop." = "waar je ook bent om te starten en te stoppen.";
 "anywhere, then talk." = "ingedrukt, waar je ook bent, en praat.";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS vraagt het één keer. De audio wordt op deze Mac getranscribeerd en nergens naartoe gestuurd.";
-"Drag Silbo into the list to allow it" = "Sleep Silbo naar de lijst om het toe te staan";
-"Click + below the list and choose Silbo in Applications" = "Klik op + onder de lijst en kies Silbo in Apps";
 "Turn on Silbo in the list" = "Zet Silbo aan in de lijst";
-"Your Mac may ask for your password." = "Je Mac vraagt mogelijk om je wachtwoord.";
 "To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "Om je woorden in andere apps te plakken, moet je Silbo toestaan in Systeeminstellingen. Silbo laat je zien waar.";
+"Not in the list? Drag this tile into it. Your Mac may ask for your password." = "Staat het niet in de lijst? Sleep deze tegel erin. Je Mac vraagt mogelijk om je wachtwoord.";
+"Not in the list? Click + below it and choose Silbo in Applications." = "Staat het niet in de lijst? Klik eronder op + en kies Silbo in Apps.";

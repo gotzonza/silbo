@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Settings.keepModelLoaded { engine.warmUp() }
         speaker.onFinish = { [weak self] in self?.stopReading() }
         if !Settings.onboarded { UIProcess.open(.onboarding) }
+        watchForAccessibility()
     }
 
     @objc private func settingsChanged() {
@@ -78,8 +79,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Shortcuts with fn need Accessibility (see HotKey). Until it's granted, look every couple of seconds
+    /// and register them as soon as it is.
+    private func watchForAccessibility() {
+        guard !Accessibility.isTrusted else { return }
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
+            guard Accessibility.isTrusted else { return }
+            timer.invalidate()
+            Log.dictation.info("Accessibility granted; registering the shortcuts again")
+            self?.registerHotKey()
+        }
+    }
+
     @objc private func registerHotKey() {
         hotKey = nil   // release the previous one before registering the new one
+        readHotKey = nil
+        // Without Accessibility on macOS 27+ registering would only make macOS prompt for it at launch,
+        // before the onboarding asks. `watchForAccessibility` registers them once it's granted.
+        if HotKey.needsPermission(Settings.shortcut) { return }
         let hk = HotKey(Settings.shortcut)
         hk.onDown = { [weak self] in
             guard let self else { return }

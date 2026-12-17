@@ -1,3 +1,4 @@
+import ApplicationServices
 import Carbon.HIToolbox
 
 /// Global shortcut with press and release events. Carbon needs no permission; shortcuts with fn
@@ -47,7 +48,20 @@ final class HotKey {
     convenience init(_ shortcut: Shortcut) { self.init(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) }
 
     /// Tries to register the shortcut and releases it right away.
-    static func isAvailable(_ shortcut: Shortcut) -> Bool { HotKey(shortcut).isRegistered }
+    /// Whether registering a shortcut now would make macOS prompt for Accessibility: always for fn
+    /// shortcuts (event tap), and on macOS 27+ for every global shortcut, which there falls under
+    /// "Device Control and Data Access".
+    static func needsPermission(_ shortcut: Shortcut) -> Bool {
+        guard !Accessibility.isTrusted else { return false }
+        return shortcut.usesFn || ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
+    }
+
+    /// Tries to register the shortcut and releases it right away. One that can't be checked without the
+    /// permission (see `needsPermission`) counts as available.
+    static func isAvailable(_ shortcut: Shortcut) -> Bool {
+        if needsPermission(shortcut) { return true }
+        return HotKey(shortcut).isRegistered
+    }
 
     deinit {
         if let ref { UnregisterEventHotKey(ref) }
@@ -74,6 +88,10 @@ final class HotKey {
     }
 
     private func installTap() {
+        // Creating an event tap without Accessibility makes macOS show its permission prompt, which at
+        // launch would come before the onboarding asks for it. Wait for the permission instead; the app
+        // registers its shortcuts again once it's granted.
+        guard Accessibility.isTrusted else { return }
         let mask = CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                           eventsOfInterest: mask, callback: { _, type, event, info in

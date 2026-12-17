@@ -31,10 +31,11 @@ final class PermissionGuide: NSObject {
         self.kind = kind
         sawSettings = false
         shownAt = Date()
-        // Without the drag, Silbo has to be in the list already for its + flow: the prompt adds it.
-        if kind == .accessibility, !Self.dragSupported { Paster.askForAccessibility() }
         let pane = kind == .accessibility ? "Privacy_Accessibility" : "Privacy_Microphone"
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(pane)")!)
+        // Asking puts Silbo in the Accessibility list (switched off), so all that's left is the switch.
+        // It's the only way to add it there, and macOS shows its own alert along with it.
+        if kind == .accessibility { Paster.askForAccessibility() }
 
         let panel = makePanel()
         self.panel = panel
@@ -52,7 +53,7 @@ final class PermissionGuide: NSObject {
 
     private var granted: Bool {
         switch kind {
-        case .accessibility: AXIsProcessTrusted()
+        case .accessibility: Accessibility.isTrusted
         case .microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         }
     }
@@ -116,10 +117,7 @@ final class PermissionGuide: NSObject {
         let width: CGFloat = 300
         let text: String
         switch kind {
-        case .accessibility:
-            text = Self.dragSupported ? L("Drag Silbo into the list to allow it")
-                                      : L("Click + below the list and choose Silbo in Applications")
-        case .microphone:
+        case .accessibility, .microphone:
             text = L("Turn on Silbo in the list")
         }
         let label = NSTextField(wrappingLabelWithString: text)
@@ -137,9 +135,15 @@ final class PermissionGuide: NSObject {
             tile.widthAnchor.constraint(equalToConstant: width - 32).isActive = true
             tile.heightAnchor.constraint(equalToConstant: 46).isActive = true
             stack.addArrangedSubview(tile)
-            let hint = NSTextField(labelWithString: L("Your Mac may ask for your password."))
+        }
+        if kind == .accessibility {
+            let hint = NSTextField(wrappingLabelWithString: Self.dragSupported
+                ? L("Not in the list? Drag this tile into it. Your Mac may ask for your password.")
+                : L("Not in the list? Click + below it and choose Silbo in Applications."))
             hint.font = .systemFont(ofSize: 11)
             hint.textColor = .secondaryLabelColor
+            hint.alignment = .center
+            hint.preferredMaxLayoutWidth = width - 32
             stack.addArrangedSubview(hint)
         }
 

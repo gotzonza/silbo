@@ -8,6 +8,8 @@ final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static let showSection = Notification.Name("silbo.showSection")
     private var window: NSWindow?
     private var page: UIProcess.Page
+    /// Closing because the menu bar app quit, not because the person closed the window.
+    private var closingWithMenuBarApp = false
 
     init(page: UIProcess.Page) {
         self.page = page
@@ -24,14 +26,18 @@ final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         IPC.observe(.showOnboarding) { [weak self] in self?.show(.onboarding) }
-        IPC.observe(.menuBarAppQuit) { NSApp.terminate(nil) }
+        IPC.observe(.menuBarAppQuit) { [weak self] in
+            self?.closingWithMenuBarApp = true
+            NSApp.terminate(nil)
+        }
         show(page)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func windowWillClose(_ notification: Notification) {
-        if page == .onboarding { Settings.onboarded = true }   // closing it counts as skipping it
+        // Closing it counts as skipping it; quitting Silbo halfway through shows it again next time.
+        if page == .onboarding, !closingWithMenuBarApp { Settings.onboarded = true }
     }
 
     private func show(_ page: UIProcess.Page) {

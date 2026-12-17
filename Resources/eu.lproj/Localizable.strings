@@ -147,8 +147,7 @@
 "anywhere to start and stop." = "edonon hasteko eta gelditzeko.";
 "anywhere, then talk." = "edonon, eta hitz egin.";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS-ek behin galdetzen du. Audioa Mac honetan transkribatzen da eta ez da inora bidaltzen.";
-"Drag Silbo into the list to allow it" = "Arrastatu Silbo zerrendara baimentzeko";
-"Click + below the list and choose Silbo in Applications" = "Egin klik zerrendaren azpiko + botoian eta aukeratu Silbo Aplikazioak karpetan";
 "Turn on Silbo in the list" = "Aktibatu Silbo zerrendan";
-"Your Mac may ask for your password." = "Baliteke Mac-ak pasahitza eskatzea.";
 "To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "Zure hitzak beste aplikazio batzuetan itsasteko, macOS-ek Silbo baimentzea behar du Sistemaren Ezarpenetan. Silbok non den erakutsiko dizu.";
+"Not in the list? Drag this tile into it. Your Mac may ask for your password." = "Ez dago zerrendan? Arrastatu txartel hau bertara. Baliteke Mac-ak pasahitza eskatzea.";
+"Not in the list? Click + below it and choose Silbo in Applications." = "Ez dago zerrendan? Egin klik azpiko + botoian eta aukeratu Silbo Aplikazioak karpetan.";

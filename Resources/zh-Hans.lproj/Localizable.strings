@@ -147,8 +147,7 @@
 "anywhere to start and stop." = "即可随处开始和停止。";
 "anywhere, then talk." = "，随处开口即可。";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS 只会询问一次。音频在这台 Mac 上转写，绝不会发送到任何地方。";
-"Drag Silbo into the list to allow it" = "将 Silbo 拖入列表以允许";
-"Click + below the list and choose Silbo in Applications" = "点按列表下方的 +，然后在“应用程序”中选择 Silbo";
 "Turn on Silbo in the list" = "在列表中打开 Silbo";
-"Your Mac may ask for your password." = "Mac 可能会要求你输入密码。";
 "To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "要将你的话粘贴到其他 App，macOS 需要你在“系统设置”中允许 Silbo。Silbo 会告诉你在哪里。";
+"Not in the list? Drag this tile into it. Your Mac may ask for your password." = "列表中没有？将此卡片拖入列表。Mac 可能会要求你输入密码。";
+"Not in the list? Click + below it and choose Silbo in Applications." = "列表中没有？点按下方的 +，然后在“应用程序”中选择 Silbo。";

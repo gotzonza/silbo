@@ -147,8 +147,7 @@
 "anywhere to start and stop." = "で、どこでも開始・停止できます。";
 "anywhere, then talk." = "を長押しして、どこでも話しかけるだけ。";
 "macOS asks once. The audio is transcribed on this Mac and never sent anywhere." = "macOS が確認するのは1回だけです。音声はこの Mac 上で文字起こしされ、どこにも送信されません。";
-"Drag Silbo into the list to allow it" = "Silboをリストにドラッグして許可します";
-"Click + below the list and choose Silbo in Applications" = "リストの下の＋をクリックし、アプリケーションからSilboを選択します";
 "Turn on Silbo in the list" = "リストでSilboをオンにします";
-"Your Mac may ask for your password." = "Macのパスワードを求められる場合があります。";
 "To paste your words into other apps, macOS needs you to allow Silbo in System Settings. Silbo shows you where." = "ほかのアプリに言葉をペーストするには、システム設定でSilboを許可する必要があります。場所はSilboが案内します。";
+"Not in the list? Drag this tile into it. Your Mac may ask for your password." = "リストにない場合は、このタイルをリストにドラッグしてください。Macのパスワードを求められる場合があります。";
+"Not in the list? Click + below it and choose Silbo in Applications." = "リストにない場合は、下の＋をクリックしてアプリケーションからSilboを選択してください。";
