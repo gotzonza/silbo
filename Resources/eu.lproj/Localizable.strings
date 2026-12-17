@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "Hiztegia eta ordezkapenak";
 "%d words · %d replacements" = "%d hitz · %d ordezkapen";
 "Vocabulary" = "Hiztegia";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "Ereduak ezagutu behar dituen izenak, markak eta jargoia, bat lerro bakoitzeko. Zerrenda laburrek hobeto funtzionatzen dute.";
 "Replacements" = "Ordezkapenak";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "Zuzendu ereduak gaizki idazten dituen hitzak edo zabaldu lasterbideak, bat lerro bakoitzeko: idazten duena -> nahi duzuna. Hitz osoak, maiuskulak kontuan hartu gabe.";
-"Save" = "Gorde";
 "Insert text without using the clipboard" = "Txertatu testua arbela erabili gabe";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "Testua Erabilerraztasunaren bidez idazten du, arbela eta arbel-kudeatzaileak ukitu gabe. Onartzen ez duten aplikazioetan ohiko moduan itsasten da.";
 "Edit…" = "Editatu…";
@@ -87,3 +84,10 @@
 "Clear History" = "Garbitu historia";
 "Check for Updates…" = "Bilatu eguneratzeak…";
 "Check for updates automatically" = "Bilatu eguneratzeak automatikoki";
+"Word" = "Hitza";
+"When it writes" = "Idazten duenean";
+"Replace with" = "Aldatu honela";
+"Add" = "Gehitu";
+"Remove" = "Kendu";
+"Names, brands and jargon the model should recognize. Short lists work best." = "Ereduak ezagutu behar dituen izenak, markak eta jargoia. Zerrenda laburrek hobeto funtzionatzen dute.";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "Hitz edo esaldi bat aldatzen du diktaketa batean agertzen den bakoitzean. Hitz osoak, maiuskulak kontuan hartu gabe.";

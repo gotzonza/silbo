@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "Woordenlijst en vervangingen";
 "%d words · %d replacements" = "%d woorden · %d vervangingen";
 "Vocabulary" = "Woordenlijst";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "Namen, merken en vakjargon die het model moet herkennen, één per regel. Korte lijsten werken het best.";
 "Replacements" = "Vervangingen";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "Verbeter woorden die het model steeds fout schrijft of breid afkortingen uit, één per regel: wat het schrijft -> wat je wilt. Hele woorden, hoofdletters maken niet uit.";
-"Save" = "Bewaar";
 "Insert text without using the clipboard" = "Tekst invoegen zonder het klembord";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "Typt de tekst via Toegankelijkheid, zodat het klembord en klembordbeheerders ongemoeid blijven. Apps die dat niet ondersteunen krijgen een gewone plakactie.";
 "Edit…" = "Wijzig…";
@@ -87,3 +84,10 @@
 "Clear History" = "Wis geschiedenis";
 "Check for Updates…" = "Zoek naar updates…";
 "Check for updates automatically" = "Automatisch zoeken naar updates";
+"Word" = "Woord";
+"When it writes" = "Als het schrijft";
+"Replace with" = "Vervang door";
+"Add" = "Voeg toe";
+"Remove" = "Verwijder";
+"Names, brands and jargon the model should recognize. Short lists work best." = "Namen, merken en vakjargon die het model moet herkennen. Korte lijsten werken het best.";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "Verandert een woord of zin telkens als het in een dictaat voorkomt. Hele woorden, hoofdletters maken niet uit.";

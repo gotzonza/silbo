@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "Vocabulary and Replacements";
 "%d words · %d replacements" = "%d words · %d replacements";
 "Vocabulary" = "Vocabulary";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "Names, brands and jargon the model should recognize, one per line. Short lists work best.";
 "Replacements" = "Replacements";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case.";
-"Save" = "Save";
 "Insert text without using the clipboard" = "Insert text without using the clipboard";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste.";
 "Edit…" = "Edit…";
@@ -87,3 +84,10 @@
 "Clear History" = "Clear History";
 "Check for Updates…" = "Check for Updates…";
 "Check for updates automatically" = "Check for updates automatically";
+"Word" = "Word";
+"When it writes" = "When it writes";
+"Replace with" = "Replace with";
+"Add" = "Add";
+"Remove" = "Remove";
+"Names, brands and jargon the model should recognize. Short lists work best." = "Names, brands and jargon the model should recognize. Short lists work best.";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "Changes a word or phrase every time it appears in a dictation. Whole words, any case.";

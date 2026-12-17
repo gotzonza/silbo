@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "Vocabulari i substitucions";
 "%d words · %d replacements" = "%d paraules · %d substitucions";
 "Vocabulary" = "Vocabulari";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "Noms, marques i argot que el model ha de reconèixer, un per línia. Les llistes curtes funcionen millor.";
 "Replacements" = "Substitucions";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "Corregeix paraules que el model escriu malament o amplia dreceres, una per línia: el que escriu -> el que vols. Paraules senceres, sense importar majúscules.";
-"Save" = "Desa";
 "Insert text without using the clipboard" = "Insereix el text sense fer servir el porta-retalls";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "Escriu el text mitjançant l’Accessibilitat, així no es toquen el porta-retalls ni els gestors de porta-retalls. A les apps que no ho admeten s’enganxa com sempre.";
 "Edit…" = "Edita…";
@@ -87,3 +84,10 @@
 "Clear History" = "Esborra l’historial";
 "Check for Updates…" = "Cerca actualitzacions…";
 "Check for updates automatically" = "Cerca actualitzacions automàticament";
+"Word" = "Paraula";
+"When it writes" = "Quan escrigui";
+"Replace with" = "Canvia per";
+"Add" = "Afegeix";
+"Remove" = "Elimina";
+"Names, brands and jargon the model should recognize. Short lists work best." = "Noms, marques i argot que el model ha de reconèixer. Les llistes curtes funcionen millor.";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "Canvia una paraula o frase cada vegada que apareix en un dictat. Paraules senceres, sense importar majúscules.";

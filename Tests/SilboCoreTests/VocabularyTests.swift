@@ -15,6 +15,10 @@ struct VocabularyTests {
         #expect(Vocabulary.parse(text) == ["Siobhan", "Krzysztof", "kubernetes"])
     }
 
+    @Test func normalizesAList() {
+        #expect(Vocabulary.normalize(["  Siobhan ", "", "siobhan", "#hashtag", "SwiftUI"]) == ["Siobhan", "#hashtag", "SwiftUI"])
+    }
+
     @Test func capsTheList() {
         let text = (1...500).map { "word\($0)" }.joined(separator: "\n")
         #expect(Vocabulary.parse(text).count == Vocabulary.maxEntries)

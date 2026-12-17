@@ -1,22 +1,28 @@
 import Foundation
 
 /// Custom vocabulary: names and jargon the speech model should favour ("Siobhan", "Kubernetes", "SwiftUI").
-/// Written by the user one entry per line; blank lines and lines starting with `#` are ignored.
 public enum Vocabulary {
     /// Upper bound on entries sent to the engine: biasing works best with a short, focused list.
     public static let maxEntries = 100
 
-    /// Entries in order, trimmed, without duplicates (case-insensitive) and capped at `maxEntries`.
-    public static func parse(_ text: String) -> [String] {
+    /// Entries in order, trimmed, without blanks or duplicates (case-insensitive) and capped at `maxEntries`.
+    public static func normalize(_ words: [String]) -> [String] {
         var seen = Set<String>()
         var out: [String] = []
-        for line in text.split(whereSeparator: \.isNewline) {
-            let entry = line.trimmingCharacters(in: .whitespaces)
-            guard !entry.isEmpty, !entry.hasPrefix("#"), seen.insert(entry.lowercased()).inserted else { continue }
+        for word in words {
+            let entry = word.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !entry.isEmpty, seen.insert(entry.lowercased()).inserted else { continue }
             out.append(entry)
             if out.count == maxEntries { break }
         }
         return out
+    }
+
+    /// The same from text written one entry per line, ignoring `#` comment lines (older settings format).
+    public static func parse(_ text: String) -> [String] {
+        normalize(text.split(whereSeparator: \.isNewline).map(String.init).filter {
+            !$0.trimmingCharacters(in: .whitespaces).hasPrefix("#")
+        })
     }
 }
 

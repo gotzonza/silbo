@@ -351,21 +351,43 @@ enum Settings {
         set { UserDefaults.standard.set(newValue ? 0 : 3, forKey: "idleMinutes"); NotificationCenter.default.post(name: changed, object: nil) }
     }
 
-    /// Custom vocabulary as the user typed it (one entry per line). See `Vocabulary`.
-    static var vocabularyText: String {
-        get { UserDefaults.standard.string(forKey: "vocabulary") ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: "vocabulary"); NotificationCenter.default.post(name: changed, object: nil) }
+    /// Custom vocabulary: names and jargon to favour, one per row in Settings › Vocabulary.
+    static var vocabularyWords: [String] {
+        get {
+            if let words = UserDefaults.standard.stringArray(forKey: "vocabularyWords") { return words }
+            return Vocabulary.parse(UserDefaults.standard.string(forKey: "vocabulary") ?? "")   // older text format
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "vocabularyWords")
+            UserDefaults.standard.removeObject(forKey: "vocabulary")
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
     }
 
-    static var vocabulary: [String] { Vocabulary.parse(vocabularyText) }
+    static var vocabulary: [String] { Vocabulary.normalize(vocabularyWords) }
 
-    /// Word replacements as the user typed them (`from -> to`, one per line). See `Replacement`.
-    static var replacementsText: String {
-        get { UserDefaults.standard.string(forKey: "replacements") ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: "replacements"); NotificationCenter.default.post(name: changed, object: nil) }
+    /// Word replacements, in order: [from, to] pairs. Rows with an empty "from" are kept while editing but
+    /// never applied.
+    static var replacementRows: [[String]] {
+        get {
+            if let rows = UserDefaults.standard.array(forKey: "replacementRules") as? [[String]] { return rows }
+            let old = Replacement.parse(UserDefaults.standard.string(forKey: "replacements") ?? "")   // older text format
+            return old.map { [$0.from, $0.to] }
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "replacementRules")
+            UserDefaults.standard.removeObject(forKey: "replacements")
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
     }
 
-    static var replacements: [Replacement] { Replacement.parse(replacementsText) }
+    static var replacements: [Replacement] {
+        replacementRows.compactMap { row in
+            guard row.count == 2 else { return nil }
+            let from = row[0].trimmingCharacters(in: .whitespacesAndNewlines)
+            return from.isEmpty ? nil : Replacement(from: from, to: row[1].trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
 
     /// true: insert the text through Accessibility (doesn't touch the clipboard) and fall back to ⌘V
     /// when the app doesn't accept it. false (default): always paste with ⌘V.

@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "語彙と置換";
 "%d words · %d replacements" = "%d語 · 置換 %d件";
 "Vocabulary" = "語彙";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "モデルに認識させたい名前、ブランド名、専門用語を1行に1つずつ。短いリストほど効果的です。";
 "Replacements" = "置換";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "モデルがいつも間違える単語を修正したり、略語を展開したりします。1行に1つ:書かれる語 -> 置き換えたい語。単語単位、大文字小文字は区別しません。";
-"Save" = "保存";
 "Insert text without using the clipboard" = "クリップボードを使わずにテキストを挿入";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "アクセシビリティ経由でテキストを入力するため、クリップボードやクリップボード管理アプリに影響しません。対応していないアプリでは通常どおりペーストします。";
 "Edit…" = "編集…";
@@ -87,3 +84,10 @@
 "Clear History" = "履歴を消去";
 "Check for Updates…" = "アップデートを確認…";
 "Check for updates automatically" = "アップデートを自動的に確認";
+"Word" = "単語";
+"When it writes" = "書かれた語";
+"Replace with" = "置き換え後";
+"Add" = "追加";
+"Remove" = "削除";
+"Names, brands and jargon the model should recognize. Short lists work best." = "モデルに認識させたい名前、ブランド名、専門用語。短いリストほど効果的です。";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "音声入力に現れるたびに単語や語句を置き換えます。単語単位、大文字小文字は区別しません。";

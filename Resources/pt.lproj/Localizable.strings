@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "Vocabulário e substituições";
 "%d words · %d replacements" = "%d palavras · %d substituições";
 "Vocabulary" = "Vocabulário";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "Nomes, marcas e jargão que o modelo deve reconhecer, um por linha. Listas curtas funcionam melhor.";
 "Replacements" = "Substituições";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "Corrija palavras que o modelo escreve mal ou expanda atalhos, uma por linha: o que ele escreve -> o que você quer. Palavras inteiras, sem diferenciar maiúsculas.";
-"Save" = "Salvar";
 "Insert text without using the clipboard" = "Inserir texto sem usar a área de transferência";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "Digita o texto via Acessibilidade, assim a área de transferência e seus gerenciadores ficam intocados. Apps que não suportam recebem uma colagem normal.";
 "Edit…" = "Editar…";
@@ -87,3 +84,10 @@
 "Clear History" = "Limpar histórico";
 "Check for Updates…" = "Procurar atualizações…";
 "Check for updates automatically" = "Procurar atualizações automaticamente";
+"Word" = "Palavra";
+"When it writes" = "Quando escrever";
+"Replace with" = "Substituir por";
+"Add" = "Adicionar";
+"Remove" = "Remover";
+"Names, brands and jargon the model should recognize. Short lists work best." = "Nomes, marcas e jargão que o modelo deve reconhecer. Listas curtas funcionam melhor.";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "Muda uma palavra ou frase sempre que aparece num ditado. Palavras inteiras, sem diferenciar maiúsculas.";

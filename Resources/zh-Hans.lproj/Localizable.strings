@@ -74,10 +74,7 @@
 "Vocabulary and Replacements" = "词汇与替换";
 "%d words · %d replacements" = "%d 个词 · %d 条替换";
 "Vocabulary" = "词汇";
-"Names, brands and jargon the model should recognize, one per line. Short lists work best." = "希望模型识别的人名、品牌和术语，每行一个。列表越短效果越好。";
 "Replacements" = "替换";
-"Fix words the model keeps getting wrong or expand shortcuts, one per line: what it writes -> what you want. Whole words, any case." = "修正模型经常写错的词或展开缩写，每行一条：模型写的 -> 你想要的。按整词匹配，不区分大小写。";
-"Save" = "存储";
 "Insert text without using the clipboard" = "不使用剪贴板插入文本";
 "Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste." = "通过辅助功能输入文本，不会动到剪贴板和剪贴板管理工具。不支持的 App 会照常粘贴。";
 "Edit…" = "编辑…";
@@ -87,3 +84,10 @@
 "Clear History" = "清除历史记录";
 "Check for Updates…" = "检查更新…";
 "Check for updates automatically" = "自动检查更新";
+"Word" = "词";
+"When it writes" = "识别为";
+"Replace with" = "替换为";
+"Add" = "添加";
+"Remove" = "移除";
+"Names, brands and jargon the model should recognize. Short lists work best." = "希望模型识别的人名、品牌和术语。列表越短效果越好。";
+"Changes a word or phrase every time it appears in a dictation. Whole words, any case." = "每次听写中出现该词或短语时进行替换。按整词匹配，不区分大小写。";
