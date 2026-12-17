@@ -40,7 +40,13 @@ memory while you actually use it.
 - **Hold or toggle**: hold the shortcut while you talk, or press once to start and again to stop. `esc` cancels.
   Dictations can last up to 15 minutes.
 - **Live feedback**: a floating pill with sound bars that move as you speak.
-- **7 languages**: Spanish, English, German, French, Italian, Dutch and Polish.
+- **44 languages with Apple's model** (Spanish, English, Catalan, Thai, Arabic, Japanese, Chinese, Hindi…);
+  Whistle covers Spanish, English, German, French, Italian, Dutch and Polish.
+- **Transcribe files**: drop an audio or video file (m4a, mp3, wav, mp4, mov…) on the menu bar icon, or use
+  *Transcribe Audio File…* in the menu or Finder › Open With › Silbo. Any length, any supported language:
+  you get one paragraph per pause with its timestamp, ready to copy or save as .txt. Conversations work
+  too, but speakers are not told apart. With Apple's model 6 minutes of audio take about 8 seconds, and
+  the file is read in pieces, never loaded whole into memory.
 
 ## How it works
 
@@ -56,7 +62,8 @@ memory while you actually use it.
 - With Apple's model the helper is a thin bridge (~6 MB): the model itself runs in macOS's speech service
   (`localspeechrecognition`, shared with system dictation), which loads it on demand and frees it
   afterwards. The first dictation in each language downloads the model once (it can take a minute).
-  Dutch and Polish aren't covered by SpeechTranscriber, so for them it uses Apple's DictationTranscriber.
+  Languages SpeechTranscriber doesn't cover (Dutch, Polish, Catalan, Thai, Arabic, Russian…) use Apple's
+  DictationTranscriber instead.
 - AI cleanup also runs in the helper (a `clean` request carrying text instead of audio), so the menu bar
   app never loads a language model either.
 - The engine starts loading the model while you are still speaking, so there is no cold-start wait.

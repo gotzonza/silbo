@@ -14,6 +14,17 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHumanReadableCopyright</key><string>© 2026 Gotzon Zabala</string>
     <key>LSUIElement</key><true/>
+    <!-- Finder > Abrir con > Silbo: transcribe el archivo (rango Alternate: nunca se vuelve la app por defecto). -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key><string>Audio or Video</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array><string>public.audio</string><string>public.movie</string></array>
+        </dict>
+    </array>
     <key>NSMicrophoneUsageDescription</key>
     <string>Silbo records your voice while you dictate to turn it into text. Audio is processed on your Mac and never sent anywhere.</string>
 </dict>

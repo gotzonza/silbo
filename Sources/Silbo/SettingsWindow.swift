@@ -45,10 +45,6 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     // MARK: Construcción
 
     private func build() {
-        for l in Engine.languages {
-            languagePopup.addItem(withTitle: l.name)
-            languagePopup.lastItem?.representedObject = l.code
-        }
         languagePopup.target = self
         languagePopup.action = #selector(pickLanguage)
 
@@ -174,6 +170,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     private func refresh() {
         let lang = Settings.language
+        languagePopup.removeAllItems()   // los idiomas dependen del motor
+        for l in Engine.languages {
+            languagePopup.addItem(withTitle: l.name)
+            languagePopup.lastItem?.representedObject = l.code
+        }
         if let item = languagePopup.itemArray.first(where: { ($0.representedObject as? String) == lang }) {
             languagePopup.select(item)
         }
@@ -201,6 +202,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     @objc private func pickModel() {
         Settings.model = Engine.Model(rawValue: modelPopup.selectedItem?.representedObject as? String ?? "") ?? .whistle
+        refresh()   // la lista de idiomas cambia con el motor
     }
 
     @objc private func pickCleanup() {
@@ -250,7 +252,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 /// Preferencias compartidas entre el menú y la ventana de ajustes.
 enum Settings {
     static var language: String {
-        get { UserDefaults.standard.string(forKey: "language") ?? "es" }
+        get {
+            // Uno que el motor actual no tiene (tailandés al pasar a Whistle) se queda guardado para cuando
+            // se vuelva a Apple, pero mientras tanto se dicta en español.
+            let l = UserDefaults.standard.string(forKey: "language") ?? "es"
+            return Engine.languages.contains { $0.code == l } ? l : "es"
+        }
         set { UserDefaults.standard.set(newValue, forKey: "language") }
     }
 

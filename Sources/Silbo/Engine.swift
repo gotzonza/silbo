@@ -7,10 +7,30 @@ import Foundation
 /// proceso, macOS recupera toda su memoria. Con `idleMinutes == 0` (Ajustes > mantener el modelo
 /// cargado) se queda siempre en marcha.
 final class Engine {
-    static let languages: [(code: String, name: String)] = [
-        ("es", "Español"), ("en", "English"), ("de", "Deutsch"), ("fr", "Français"),
-        ("it", "Italiano"), ("nl", "Nederlands"), ("pl", "Polski"),
+    /// Idiomas que entiende Whistle.
+    private static let whistleCodes = ["es", "en", "de", "fr", "it", "nl", "pl"]
+    /// Idiomas del modelo de Apple: los de SpeechTranscriber más los que solo cubre DictationTranscriber
+    /// (el motor elige el transcriptor; ver `AppleEngine.prepare`). Comprobados en macOS 26: todos se
+    /// resuelven a un locale con `supportedLocale(equivalentTo:)`.
+    private static let appleCodes = [
+        "ar", "bn", "ca", "cs", "da", "de", "el", "en", "es", "fi", "fr", "gu", "he", "hi", "hr", "hu", "id",
+        "it", "ja", "kn", "ko", "ml", "mr", "ms", "nb", "ne", "nl", "or", "pa", "pl", "pt", "ro", "ru", "sk",
+        "sv", "ta", "te", "th", "tr", "uk", "ur", "vi", "yue", "zh",
     ]
+
+    /// Idiomas del motor elegido, con su nombre en el idioma de la interfaz y en orden alfabético.
+    static var languages: [(code: String, name: String)] { languages(for: Settings.model) }
+
+    static func languages(for model: Model) -> [(code: String, name: String)] {
+        (model == .apple ? appleCodes : whistleCodes)
+            .map { (code: $0, name: name(of: $0)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    static func name(of code: String) -> String {
+        let n = Locale.current.localizedString(forIdentifier: code) ?? code
+        return n.prefix(1).capitalized(with: Locale.current) + n.dropFirst()
+    }
 
     /// Motores de transcripción. Apple necesita macOS 26 (SpeechAnalyzer).
     enum Model: String, CaseIterable {
@@ -136,6 +156,28 @@ final class Engine {
         } else {
             Log.engine.error("Tramo \(index + 1, privacy: .public) falló dos veces; se reintentará al cerrar")
             failed[index] = pcm
+        }
+    }
+
+    // MARK: Archivos
+
+    /// Transcribe un tramo de un archivo y espera al texto (reintenta una vez). Bloquea: nunca desde el hilo
+    /// principal. Antes, `beginDictation()` para fijar el motor; al acabar el archivo, `endFile()`.
+    func transcribeNow(_ pcm: [Float], language: String) -> String? {
+        touch()
+        return queue.sync {
+            if let text = request(pcm, language) { return text }
+            Log.engine.error("Tramo de archivo (\(seconds(pcm.count), privacy: .public)) falló; reintentando")
+            return request(pcm, language)
+        }
+    }
+
+    /// Termina la transcripción de un archivo: suelta el motor fijado y vuelve a contar la inactividad.
+    func endFile() {
+        queue.async { self.dictationModel = nil }
+        DispatchQueue.main.async {
+            self.touch()
+            self.scheduleIdle()
         }
     }
 

@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -25,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let cancelItem = NSMenuItem()
     private let lastItem = NSMenuItem()
     private let readItem = NSMenuItem()
+    private let fileItem = NSMenuItem()
+    /// Transcripción de un archivo en curso (bloquea el dictado: comparten el motor) y su avance (0…100).
+    private var fileJob: FileTranscriber?
+    private var filePercent = 0
     /// Última transcripción, por si el pegado no llega a la app (se puede recuperar desde el menú).
     private var lastText: String?
     private let languageMenu = NSMenu()
@@ -42,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.removeObject(forKey: "whisperMode")   // ajuste de una versión antigua
         buildMenu()
         setIcon(.idle)
+        installDropTarget()
         signal(SIGPIPE, SIG_IGN)   // escribir a un motor muerto no debe matar la app
         registerHotKey()
         let nc = NotificationCenter.default
@@ -53,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func settingsChanged() {
-        if Settings.model != activeModel, !recorder.isRecording, !busy {
+        if Settings.model != activeModel, !recorder.isRecording, !busy, fileJob == nil {
             activeModel = Settings.model
             engine.shutdown()   // el siguiente dictado arranca el motor nuevo
         }
@@ -111,15 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         readItem.action = #selector(toggleReading)
         readItem.target = self
         menu.addItem(readItem)
+        fileItem.action = #selector(fileFromMenu)
+        fileItem.target = self
+        menu.addItem(fileItem)
         menu.addItem(.separator())
 
         let langItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
-        for l in Engine.languages {
-            let it = NSMenuItem(title: l.name, action: #selector(pickLanguage(_:)), keyEquivalent: "")
-            it.target = self
-            it.representedObject = l.code
-            languageMenu.addItem(it)
-        }
         langItem.submenu = languageMenu
         menu.addItem(langItem)
 
@@ -158,13 +161,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let hint = String(format: Settings.toggleMode ? L("Press %@ to dictate") : L("Hold %@ to dictate"),
                           Settings.shortcut.display)
         stateItem.title = recorder.isRecording ? L("Listening…") : (busy ? L("Transcribing…") : hint)
+        if fileJob != nil { stateItem.title = L("Transcribing file…") + " " + String(format: L("%d%%"), filePercent) }
+        toggleItem.isHidden = fileJob != nil
+        fileItem.title = fileJob != nil ? L("Cancel File Transcription") : L("Transcribe Audio File…")
+        fileItem.isHidden = recorder.isRecording || busy
         cancelItem.isHidden = !recorder.isRecording
         lastItem.isHidden = lastText == nil
         readItem.title = reading ? L("Stop Reading")
                                  : String(format: L("Read Selection Aloud (%@)"), Settings.readShortcut.display)
         readItem.isHidden = recorder.isRecording || busy
         toggleItem.title = recorder.isRecording ? L("Stop and Transcribe") : L("Start Dictation")
-        for it in languageMenu.items { it.state = (it.representedObject as? String) == language ? .on : .off }
+        // Los idiomas dependen del motor: se rehace la lista cada vez.
+        languageMenu.removeAllItems()
+        for l in Engine.languages {
+            let it = NSMenuItem(title: l.name, action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = l.code
+            it.state = l.code == language ? .on : .off
+            languageMenu.addItem(it)
+        }
         for it in modelMenu.items { it.state = (it.representedObject as? String) == Settings.model.rawValue ? .on : .off }
         loginItem.state = Settings.launchAtLogin ? .on : .off
         // La app más el motor, si está en marcha (el modelo de Apple vive en un servicio del sistema aparte).
@@ -200,6 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func begin() {
         guard !recorder.isRecording, !busy else { return }
+        guard fileJob == nil else { flash(L("Wait for the file transcription to finish")); return }
         stopReading()
         Recorder.requestAccess { [weak self] ok in
             guard let self else { return }
@@ -305,7 +321,95 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         reading = false
         speaker.stop()
         escKey = nil
-        overlay.hide()
+        if fileJob != nil { overlay.showTranscribingFile(percent: filePercent) } else { overlay.hide() }
+    }
+
+    // MARK: Archivos
+
+    /// Finder > Abrir con > Silbo (o arrastrar al icono de la app).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first else { return }
+        transcribeFile(url, language: language)
+    }
+
+    /// Soltar un archivo de audio o vídeo sobre el icono de la barra de menús lo transcribe.
+    private func installDropTarget() {
+        guard let button = statusItem.button else { return }
+        let drop = StatusDrop(frame: button.bounds)
+        drop.canDrop = { [weak self] in
+            guard let self else { return false }
+            return !self.recorder.isRecording && !self.busy && self.fileJob == nil
+        }
+        drop.onDrop = { [weak self] url in
+            guard let self else { return }
+            self.transcribeFile(url, language: self.language)
+        }
+        button.addSubview(drop)
+    }
+
+    @objc private func fileFromMenu() {
+        if let job = fileJob { cancelFile(job); return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio, .movie]
+        panel.allowsMultipleSelection = false
+        panel.message = L("Choose an audio or video file to transcribe")
+        panel.prompt = L("Transcribe")
+        // Idioma del archivo, que puede no ser el de dictar; empieza en el elegido en el menú.
+        let popup = NSPopUpButton()
+        for l in Engine.languages {
+            popup.addItem(withTitle: l.name)
+            popup.lastItem?.representedObject = l.code
+            if l.code == language { popup.select(popup.lastItem) }
+        }
+        let label = NSTextField(labelWithString: L("Language:"))
+        let accessory = NSStackView(views: [label, popup])
+        accessory.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
+        panel.accessoryView = accessory
+        panel.isAccessoryViewDisclosed = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        transcribeFile(url, language: popup.selectedItem?.representedObject as? String ?? language)
+    }
+
+    private func transcribeFile(_ url: URL, language: String) {
+        guard !recorder.isRecording, !busy else { return }
+        guard fileJob == nil else { flash(L("Already transcribing a file")); return }
+        Log.dictation.info("Transcribiendo un archivo (\(url.pathExtension, privacy: .public), \(language, privacy: .public))")
+        let job = FileTranscriber(engine: engine)
+        fileJob = job
+        filePercent = 0
+        setIcon(.busy)
+        if !reading { overlay.showTranscribingFile(percent: 0) }
+        job.run(url, language: language, progress: { [weak self] fraction in
+            guard let self, self.fileJob === job else { return }
+            self.filePercent = Int(fraction * 100)
+            if !self.reading { self.overlay.showTranscribingFile(percent: self.filePercent) }
+        }, completion: { [weak self] result in
+            guard let self, self.fileJob === job else { return }
+            self.endFileJob()
+            switch result {
+            case .success(let transcript):
+                self.lastText = transcript.text(timestamps: false)
+                TranscriptWindow.show(transcript)
+            case .failure(.noAudio):
+                self.flash(L("That file has no audio"))
+            case .failure(.unreadable):
+                self.flash(L("Couldn't read that file"))
+            }
+        })
+    }
+
+    private func cancelFile(_ job: FileTranscriber) {
+        Log.dictation.info("Transcripción de archivo cancelada")
+        job.cancel()
+        endFileJob()
+    }
+
+    private func endFileJob() {
+        fileJob = nil
+        setIcon(.idle)
+        if !reading { overlay.hide() }
+        settingsChanged()   // por si se cambió de motor mientras tanto
     }
 
     private func startCountdown() {

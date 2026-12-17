@@ -37,6 +37,16 @@ final class Overlay {
              color: .controlAccentColor, pulse: true, meter: false)
     }
 
+    /// Progreso de la transcripción de un archivo (0…100).
+    func showTranscribingFile(percent: Int) {
+        let text = NSMutableAttributedString(string: L("Transcribing file…"), attributes: [.foregroundColor: NSColor.labelColor])
+        text.append(NSAttributedString(string: "   " + String(format: L("%d%%"), percent), attributes: [
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
+        ]))
+        show(text: text, color: .controlAccentColor, pulse: true, meter: false)
+    }
+
     func showReading() {
         let text = NSMutableAttributedString(string: L("Reading…"), attributes: [.foregroundColor: NSColor.labelColor])
         text.append(NSAttributedString(string: "   " + L("esc to stop"), attributes: [
