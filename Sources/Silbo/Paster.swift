@@ -8,6 +8,7 @@ enum Paster {
     static var canPaste: Bool { Accessibility.isTrusted }
 
     static func askForAccessibility() {
+        Accessibility.asked = true
         let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(opts)
     }
@@ -136,7 +137,8 @@ enum Paster {
 /// Whether Silbo has the Accessibility permission ("Device Control and Data Access" on macOS 27), checked
 /// without asking for it. On macOS 27 `AXIsProcessTrusted()` itself makes macOS show its permission prompt
 /// while the app has never been asked, which at launch came before the onboarding could explain anything.
-/// TCC's preflight answers without prompting; once macOS has an answer, the AX call is safe again.
+/// TCC's preflight answers without prompting, but a process keeps the answer it read first, so once Silbo
+/// has asked (macOS has an answer and AX no longer prompts) the live AX call takes over.
 enum Accessibility {
     private typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int32
 
@@ -146,7 +148,14 @@ enum Accessibility {
         return unsafeBitCast(symbol, to: Preflight.self)
     }()
 
+    /// Silbo has asked for the permission at least once (shared by the menu bar app and the UI process).
+    static var asked: Bool {
+        get { UserDefaults.standard.bool(forKey: "accessibilityAsked") }
+        set { UserDefaults.standard.set(newValue, forKey: "accessibilityAsked") }
+    }
+
     static var isTrusted: Bool {
+        if asked { return AXIsProcessTrusted() }
         // 0 granted, 1 refused, 2 never asked; -1 or no symbol: unknown.
         switch preflight?("kTCCServiceAccessibility" as CFString, nil) {
         case 0: return true
