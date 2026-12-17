@@ -19,9 +19,7 @@
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-<!-- Demo: record a short GIF (dictating into an app) as docs/demo.gif and uncomment:
-<p align="center"><img src="docs/demo.gif" width="720" alt="Dictating with Silbo"></p>
--->
+<p align="center"><img src="docs/demo.gif" width="720" alt="Dictating with Silbo: the pill listens, then the text is pasted"></p>
 
 ---
 
