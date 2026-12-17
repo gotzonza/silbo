@@ -23,7 +23,7 @@ struct OnboardingView: View {
                 case .microphone: microphone
                 case .accessibility: accessibility
                 case .model: modelStep
-                case .tryIt: TryItStep(shortcut: model.shortcut, toggleMode: model.toggleMode, next: { go(.ready) })
+                case .tryIt: TryItStep(shortcut: model.shortcut, toggleMode: $model.toggleMode, next: { go(.ready) })
                 case .ready: ready
                 }
             }
@@ -214,7 +214,7 @@ private struct StepDots: View {
 /// The user tries the real thing: the menu bar app dictates and pastes into this text box.
 private struct TryItStep: View {
     let shortcut: Shortcut
-    let toggleMode: Bool
+    @Binding var toggleMode: Bool
     let next: () -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -224,6 +224,13 @@ private struct TryItStep: View {
                    subtitle: toggleMode ? L("Press the shortcut, say a sentence, and press it again.")
                                         : L("Hold the shortcut, say a sentence, and let go.")) {
             VStack(spacing: 12) {
+                Picker("", selection: $toggleMode) {
+                    Text(L("Hold to talk")).tag(false)
+                    Text(L("Press to start and stop")).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
                 Keycaps(shortcut: shortcut).scaleEffect(1.3).padding(.vertical, 4)
                 TextEditor(text: $text)
                     .font(.body)
@@ -255,6 +262,7 @@ private struct TryItStep: View {
             }
         }
         .onAppear { focused = true }
+        .onChange(of: toggleMode) { _, _ in focused = true }   // keep the box ready for the paste
     }
 }
 
