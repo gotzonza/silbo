@@ -114,6 +114,22 @@ Whistle (M-series, Cactus runtime 4.2.2, 2 threads, 8 s of audio):
 Apple (macOS 27, 7 s of audio): helper ~6 MB footprint (18 MB RSS); the system speech service peaks at
 ~30 MB RSS while transcribing and drops back to ~2 MB right after.
 
+#### Compared with other local dictation apps
+
+Measured on an M3 Pro (18 GB, macOS 27.2) with the local model each app offered during setup, after a fresh launch
+and while dictating the same 10-second Spanish sentence. Memory is `phys_footprint` (what Activity
+Monitor shows as Memory), summed over each app's own processes and helpers.
+
+| App | Model | Idle | Peak while dictating |
+|---|---|---|---|
+| **Silbo** 0.1 | Apple SpeechTranscriber | **15 MB** | **30 MB** (+26 MB in macOS's shared speech service) |
+| [VoiceInk](https://github.com/Beingpax/VoiceInk) 2.30 | Parakeet Ultra (FluidAudio) | 90 MB | 724 MB |
+| [Handy](https://github.com/cjpais/Handy) 0.10.3 | Cohere Transcribe 2.0 nano | 144 MB (94 MB of it WebKit) | 422 MB |
+| [Hex](https://github.com/anomalyco/hex) 3.7 | Parakeet unified EN 0.6B | 175 MB | 346 MB |
+
+They are all good apps and some ship bigger, more accurate models; the point is what each one costs
+while you are *not* dictating, which is most of the day.
+
 ## Install
 
 Requires an Apple Silicon Mac. Tested on macOS 27; older versions (from macOS 14) may work but are untested.
