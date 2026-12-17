@@ -1,3 +1,4 @@
+import SilboCore
 import AppKit
 import Carbon.HIToolbox
 import UniformTypeIdentifiers
@@ -8,14 +9,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let recorder = Recorder()
     private let overlay = Overlay()
     private var hotKey: HotKey?
-    private var escKey: HotKey?   // solo registrado mientras se graba o se lee
+    private var escKey: HotKey?   // only registered while recording or reading
     private var readHotKey: HotKey?
     private let speaker = Speaker()
-    /// Desde que se pide leer la selección hasta que acaba la voz (incluye el rato de copiarla).
+    /// From the moment reading the selection is requested until the speech ends (includes the time spent copying it).
     private var reading = false
     private var busy = false
     private var segmenter = Segmenter()
-    /// Mientras se graba: avisa en la píldora cuando quedan `warnSeconds` para el límite de grabación.
+    /// While recording: warns in the pill when `warnSeconds` remain before the recording limit.
     private var countdown: Timer?
     private static let warnSeconds = 120
 
@@ -27,16 +28,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let lastItem = NSMenuItem()
     private let readItem = NSMenuItem()
     private let fileItem = NSMenuItem()
-    /// Transcripción de un archivo en curso (bloquea el dictado: comparten el motor) y su avance (0…100).
+    /// File transcription in progress (blocks dictation: they share the engine) and its progress (0…100).
     private var fileJob: FileTranscriber?
     private var filePercent = 0
-    /// Última transcripción, por si el pegado no llega a la app (se puede recuperar desde el menú).
-    private var lastText: String?
+    /// Recent dictations (in memory only), in case the paste didn't reach the app or you need one again.
+    private var history = DictationHistory()
+    private var lastText: String? { history.items.first }
+    private let historyItem = NSMenuItem()
+    private let historyMenu = NSMenu()
+    private let updater = Updater()
     private let languageMenu = NSMenu()
     private let modelMenu = NSMenu()
     private lazy var settingsWindow = SettingsWindow()
     private var activeModel = Settings.model
-    private var flashID = 0   // el último mensaje de `flash` es el único que se borra a sí mismo
+    private var flashID = 0   // the latest `flash` message is the only one that clears itself
 
     private var language: String {
         get { Settings.language }
@@ -44,11 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.removeObject(forKey: "whisperMode")   // ajuste de una versión antigua
+        UserDefaults.standard.removeObject(forKey: "whisperMode")   // setting from an old version
         buildMenu()
         setIcon(.idle)
         installDropTarget()
-        signal(SIGPIPE, SIG_IGN)   // escribir a un motor muerto no debe matar la app
+        signal(SIGPIPE, SIG_IGN)   // writing to a dead engine must not kill the app
         registerHotKey()
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(settingsChanged), name: Settings.changed, object: nil)
@@ -61,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func settingsChanged() {
         if Settings.model != activeModel, !recorder.isRecording, !busy, fileJob == nil {
             activeModel = Settings.model
-            engine.shutdown()   // el siguiente dictado arranca el motor nuevo
+            engine.shutdown()   // the next dictation starts the new engine
         }
         if Settings.keepModelLoaded { engine.warmUp() } else { engine.scheduleIdle() }
         if hotKey != nil, hotKey?.shortcut != Settings.shortcut || readHotKey?.shortcut != Settings.readShortcut {
@@ -70,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func registerHotKey() {
-        hotKey = nil   // soltar el anterior antes de registrar el nuevo
+        hotKey = nil   // release the previous one before registering the new one
         let hk = HotKey(Settings.shortcut)
         hk.onDown = { [weak self] in
             guard let self else { return }
@@ -88,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         readHotKey = rk
     }
 
-    /// Mientras se graba un atajo nuevo en Ajustes, los actuales no deben dispararse.
+    /// While a new shortcut is being recorded in Settings, the current ones must not fire.
     @objc private func unregisterHotKey() {
         hotKey = nil
         readHotKey = nil
@@ -96,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { engine.shutdown() }
 
-    // MARK: Menú
+    // MARK: Menu
 
     private func buildMenu() {
         let menu = NSMenu()
@@ -114,6 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastItem.action = #selector(copyLast)
         lastItem.target = self
         menu.addItem(lastItem)
+        historyItem.title = L("Recent Dictations")
+        historyItem.submenu = historyMenu
+        menu.addItem(historyItem)
         readItem.action = #selector(toggleReading)
         readItem.target = self
         menu.addItem(readItem)
@@ -152,6 +160,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let aboutItem = NSMenuItem(title: L("About Silbo"), action: #selector(openAbout), keyEquivalent: "")
         aboutItem.target = self
         menu.addItem(aboutItem)
+        if updater.isAvailable {
+            let updateItem = NSMenuItem(title: L("Check for Updates…"), action: #selector(Updater.checkForUpdates(_:)), keyEquivalent: "")
+            updateItem.target = updater
+            menu.addItem(updateItem)
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Quit Silbo"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
@@ -167,11 +180,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileItem.isHidden = recorder.isRecording || busy
         cancelItem.isHidden = !recorder.isRecording
         lastItem.isHidden = lastText == nil
+        historyItem.isHidden = history.items.count < 2
+        historyMenu.removeAllItems()
+        for (i, text) in history.items.enumerated() {
+            let it = NSMenuItem(title: DictationHistory.menuTitle(text), action: #selector(copyFromHistory(_:)), keyEquivalent: "")
+            it.target = self
+            it.tag = i
+            it.toolTip = String(text.prefix(500))
+            historyMenu.addItem(it)
+        }
+        historyMenu.addItem(.separator())
+        let clear = NSMenuItem(title: L("Clear History"), action: #selector(clearHistory), keyEquivalent: "")
+        clear.target = self
+        historyMenu.addItem(clear)
         readItem.title = reading ? L("Stop Reading")
                                  : String(format: L("Read Selection Aloud (%@)"), Settings.readShortcut.display)
         readItem.isHidden = recorder.isRecording || busy
         toggleItem.title = recorder.isRecording ? L("Stop and Transcribe") : L("Start Dictation")
-        // Los idiomas dependen del motor: se rehace la lista cada vez.
+        // Languages depend on the engine: the list is rebuilt every time.
         languageMenu.removeAllItems()
         for l in Engine.languages {
             let it = NSMenuItem(title: l.name, action: #selector(pickLanguage(_:)), keyEquivalent: "")
@@ -182,7 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         for it in modelMenu.items { it.state = (it.representedObject as? String) == Settings.model.rawValue ? .on : .off }
         loginItem.state = Settings.launchAtLogin ? .on : .off
-        // La app más el motor, si está en marcha (el modelo de Apple vive en un servicio del sistema aparte).
+        // The app plus the engine, if running (Apple's model lives in a separate system service).
         let engineMB = engine.enginePID.map { footprintMB(pid: $0) } ?? 0
         memoryItem.title = String(format: L("Memory: %.0f MB"), footprintMB() + engineMB)
     }
@@ -195,8 +221,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func copyLast() {
         guard let lastText else { return }
+        copy(lastText)
+    }
+
+    @objc private func copyFromHistory(_ sender: NSMenuItem) {
+        guard history.items.indices.contains(sender.tag) else { return }
+        copy(history.items[sender.tag])
+    }
+
+    @objc private func clearHistory() { history.clear() }
+
+    private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lastText, forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     @objc private func toggleLogin() { Settings.launchAtLogin.toggle() }
@@ -211,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.image = icon.image
     }
 
-    // MARK: Dictado
+    // MARK: Dictation
 
     private func begin() {
         guard !recorder.isRecording, !busy else { return }
@@ -228,7 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.segmenter = Segmenter()
                 self.recorder.onChunk = { [weak self] chunk in
                     guard let self, let segment = self.segmenter.add(chunk) else { return }
-                    Log.dictation.info("Tramo cerrado: \(seconds(segment.count), privacy: .public)")
+                    Log.dictation.info("Segment closed: \(seconds(segment.count), privacy: .public)")
                     self.engine.feed(segment, language: lang)
                 }
                 self.recorder.onLimit = { [weak self] in
@@ -250,13 +287,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func end() {
         guard recorder.isRecording else { return }
-        overlay.showTranscribing()   // antes de nada: que se vea al instante que hemos dejado de escuchar
+        overlay.showTranscribing()   // first thing: make it obvious right away that we stopped listening
         stopCountdown()
         let (count, all, unsent) = recorder.stop()
         let rest = segmenter.take() + unsent
         escKey = nil
         statusItem.button?.contentTintColor = nil
-        guard count > 16000 * 3 / 10 else {   // < 0,3 s: ignorar
+        guard count > 16000 * 3 / 10 else {   // < 0.3 s: ignore
             setIcon(.idle); overlay.hide(); engine.cancelStream(); engine.scheduleIdle(); return
         }
         busy = true
@@ -266,16 +303,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.busy = false
             self.setIcon(.idle)
             self.overlay.hide()
-            guard let text, !text.isEmpty else { Log.dictation.notice("Dictado sin texto"); return }
-            self.lastText = text
+            guard let text, !text.isEmpty else { Log.dictation.notice("Dictation produced no text"); return }
+            self.history.add(text)
             if !Paster.paste(text) { self.flash(L("Copied: grant Accessibility access to paste")) }
         }
     }
 
-    /// Descarta la grabación sin transcribir.
+    /// Discards the recording without transcribing.
     @objc private func cancel() {
         guard recorder.isRecording else { return }
-        Log.dictation.info("Dictado cancelado")
+        Log.dictation.info("Dictation cancelled")
         stopCountdown()
         _ = recorder.stop()
         engine.cancelStream()
@@ -286,7 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         engine.scheduleIdle()
     }
 
-    // MARK: Lectura en voz alta
+    // MARK: Read aloud
 
     @objc private func toggleReading() {
         if reading { stopReading(); return }
@@ -298,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         reading = true
         Selection.read { [weak self] text in
-            guard let self, self.reading else { return }   // parado mientras se copiaba
+            guard let self, self.reading else { return }   // stopped while copying
             let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !text.isEmpty else { self.reading = false; self.flash(L("Select some text first")); return }
             do {
@@ -324,15 +361,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if fileJob != nil { overlay.showTranscribingFile(percent: filePercent) } else { overlay.hide() }
     }
 
-    // MARK: Archivos
+    // MARK: Files
 
-    /// Finder > Abrir con > Silbo (o arrastrar al icono de la app).
+    /// Finder > Open With > Silbo (or drag onto the app icon).
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first else { return }
         transcribeFile(url, language: language)
     }
 
-    /// Soltar un archivo de audio o vídeo sobre el icono de la barra de menús lo transcribe.
+    /// Dropping an audio or video file onto the menu bar icon transcribes it.
     private func installDropTarget() {
         guard let button = statusItem.button else { return }
         let drop = StatusDrop(frame: button.bounds)
@@ -354,7 +391,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.allowsMultipleSelection = false
         panel.message = L("Choose an audio or video file to transcribe")
         panel.prompt = L("Transcribe")
-        // Idioma del archivo, que puede no ser el de dictar; empieza en el elegido en el menú.
+        // Language of the file, which may differ from the dictation language; starts with the one chosen in the menu.
         let popup = NSPopUpButton()
         for l in Engine.languages {
             popup.addItem(withTitle: l.name)
@@ -374,7 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transcribeFile(_ url: URL, language: String) {
         guard !recorder.isRecording, !busy else { return }
         guard fileJob == nil else { flash(L("Already transcribing a file")); return }
-        Log.dictation.info("Transcribiendo un archivo (\(url.pathExtension, privacy: .public), \(language, privacy: .public))")
+        Log.dictation.info("Transcribing a file (\(url.pathExtension, privacy: .public), \(language, privacy: .public))")
         let job = FileTranscriber(engine: engine)
         fileJob = job
         filePercent = 0
@@ -389,7 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.endFileJob()
             switch result {
             case .success(let transcript):
-                self.lastText = transcript.text(timestamps: false)
+                self.history.add(transcript.text(timestamps: false))
                 TranscriptWindow.show(transcript)
             case .failure(.noAudio):
                 self.flash(L("That file has no audio"))
@@ -400,7 +437,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func cancelFile(_ job: FileTranscriber) {
-        Log.dictation.info("Transcripción de archivo cancelada")
+        Log.dictation.info("File transcription cancelled")
         job.cancel()
         endFileJob()
     }
@@ -409,7 +446,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileJob = nil
         setIcon(.idle)
         if !reading { overlay.hide() }
-        settingsChanged()   // por si se cambió de motor mientras tanto
+        settingsChanged()   // in case the engine was changed in the meantime
     }
 
     private func startCountdown() {
@@ -421,7 +458,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard remaining <= Self.warnSeconds else { return }
             if !warned {
                 warned = true
-                Log.dictation.notice("Quedan \(remaining, privacy: .public) s para el límite de grabación")
+                Log.dictation.notice("\(remaining, privacy: .public) s left until the recording limit")
             }
             self.overlay.showListening(remaining: remaining)
         }
@@ -441,7 +478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.title = " " + message
         statusItem.length = NSStatusItem.variableLength
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            guard id == self.flashID else { return }   // otro mensaje más reciente sigue visible
+            guard id == self.flashID else { return }   // a more recent message is still visible
             self.statusItem.button?.title = ""
             self.statusItem.button?.toolTip = nil
             self.statusItem.length = NSStatusItem.squareLength

@@ -1,8 +1,9 @@
 import AppKit
 import AVFoundation
 import ServiceManagement
+import SilboCore
 
-/// Ventana de ajustes nativa (AppKit puro: sin SwiftUI para no sumar memoria).
+/// Native settings window (pure AppKit: no SwiftUI, to avoid adding memory).
 final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let languagePopup = NSPopUpButton()
     private let modelPopup = NSPopUpButton()
@@ -12,11 +13,15 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let shortcutRecorder = ShortcutRecorder()
     private let readRecorder = ShortcutRecorder()
     private let keepLoadedCheckbox = NSButton(checkboxWithTitle: L("Keep the model always loaded"), target: nil, action: nil)
+    private let updatesCheckbox = NSButton(checkboxWithTitle: L("Check for updates automatically"), target: nil, action: nil)
+    private let insertCheckbox = NSButton(checkboxWithTitle: L("Insert text without using the clipboard"), target: nil, action: nil)
+    private let vocabularyStatus = NSTextField(labelWithString: "")
+    private lazy var vocabularyWindow = VocabularyWindow()
     private let micStatus = NSTextField(labelWithString: "")
     private let axStatus = NSTextField(labelWithString: "")
 
     init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 10),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 10),
                               styleMask: [.titled, .closable], backing: .buffered, defer: true)
         window.title = L("Silbo Settings")
         window.isReleasedWhenClosed = false
@@ -42,7 +47,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         readRecorder.cancel()
     }
 
-    // MARK: Construcción
+    // MARK: Construction
 
     private func build() {
         languagePopup.target = self
@@ -59,7 +64,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let modelNote = label(L("Apple's model needs macOS 26 and downloads once per language."), small: true)
 
         cleanupPopup.autoenablesItems = false
-        for c in TextCleanup.allCases {
+        for c in CleanupMode.allCases {
             cleanupPopup.addItem(withTitle: c.name)
             cleanupPopup.lastItem?.representedObject = c.rawValue
             cleanupPopup.lastItem?.isEnabled = c.isAvailable
@@ -69,7 +74,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let cleanupNote = NSTextField(wrappingLabelWithString: L("Basic removes filler words and repeats. With AI also fixes self-corrections and punctuation using Apple Intelligence (macOS 26), and adds about a second."))
         cleanupNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         cleanupNote.textColor = .secondaryLabelColor
-        cleanupNote.preferredMaxLayoutWidth = 280
+        cleanupNote.preferredMaxLayoutWidth = 300
 
         loginCheckbox.target = self
         loginCheckbox.action = #selector(toggleLogin)
@@ -94,7 +99,19 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             L("Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle."))
         keepLoadedNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         keepLoadedNote.textColor = .secondaryLabelColor
-        keepLoadedNote.preferredMaxLayoutWidth = 280
+        keepLoadedNote.preferredMaxLayoutWidth = 300
+        updatesCheckbox.target = self
+        updatesCheckbox.action = #selector(toggleUpdates)
+        insertCheckbox.target = self
+        insertCheckbox.action = #selector(toggleInsert)
+        let insertNote = NSTextField(wrappingLabelWithString:
+            L("Types the text through Accessibility, so the clipboard and clipboard managers are left alone. Apps that don't support it get a normal paste."))
+        insertNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        insertNote.textColor = .secondaryLabelColor
+        insertNote.preferredMaxLayoutWidth = 300
+        let vocabularyButton = NSButton(title: L("Edit…"), target: self, action: #selector(openVocabulary))
+        vocabularyStatus.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        vocabularyStatus.textColor = .secondaryLabelColor
         let micButton = NSButton(title: L("Open…"), target: self, action: #selector(openMicSettings))
         let axButton = NSButton(title: L("Open…"), target: self, action: #selector(openAccessibilitySettings))
 
@@ -104,6 +121,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             [label(L("Language:")), languagePopup],
             [label(L("Cleanup:")), cleanupPopup],
             [NSGridCell.emptyContentView, cleanupNote],
+            [label(L("Vocabulary:")), row(vocabularyButton, vocabularyStatus)],
+            [NSGridCell.emptyContentView, label(L("Words to recognize, and replacements."), small: true)],
             [label(L("Shortcut:")), row(shortcutRecorder, resetShortcut)],
             [label(L("Dictate:")), modePopup],
             [NSGridCell.emptyContentView, label(L("Esc cancels the recording."), small: true)],
@@ -111,7 +130,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             [NSGridCell.emptyContentView, label(L("Reads the selected text. Press again or Esc to stop."), small: true)],
             [NSGridCell.emptyContentView, keepLoadedCheckbox],
             [NSGridCell.emptyContentView, keepLoadedNote],
+            [NSGridCell.emptyContentView, insertCheckbox],
+            [NSGridCell.emptyContentView, insertNote],
             [NSGridCell.emptyContentView, loginCheckbox],
+            [NSGridCell.emptyContentView, updatesCheckbox],
             [label(L("Microphone:")), row(micStatus, micButton)],
             [label(L("Accessibility:")), row(axStatus, axButton)],
         ])
@@ -119,12 +141,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         grid.columnSpacing = 8
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
-        grid.row(at: 1).bottomPadding = 8
-        grid.row(at: 4).bottomPadding = 8
-        grid.row(at: 7).bottomPadding = 8
-        grid.row(at: 9).bottomPadding = 8
-        grid.row(at: 11).bottomPadding = 8
-        grid.row(at: 12).bottomPadding = 8
+        for i in [1, 4, 6, 9, 11, 13, 15, 17] { grid.row(at: i).bottomPadding = 8 }
         grid.translatesAutoresizingMaskIntoConstraints = false
 
         let note = NSTextField(wrappingLabelWithString:
@@ -144,14 +161,16 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             note.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
             note.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
             note.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
-            content.widthAnchor.constraint(equalToConstant: 420),
+            content.widthAnchor.constraint(equalToConstant: 480),
         ])
         window?.contentView = content
     }
 
     private func label(_ s: String, small: Bool = false) -> NSTextField {
-        let t = NSTextField(labelWithString: s)
+        // Small notes wrap: translations are often longer than the English text.
+        let t = small ? NSTextField(wrappingLabelWithString: s) : NSTextField(labelWithString: s)
         if small {
+            t.preferredMaxLayoutWidth = 300
             t.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             t.textColor = .secondaryLabelColor
         }
@@ -166,11 +185,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         return s
     }
 
-    // MARK: Estado
+    // MARK: State
 
     private func refresh() {
         let lang = Settings.language
-        languagePopup.removeAllItems()   // los idiomas dependen del motor
+        languagePopup.removeAllItems()   // languages depend on the engine
         for l in Engine.languages {
             languagePopup.addItem(withTitle: l.name)
             languagePopup.lastItem?.representedObject = l.code
@@ -192,6 +211,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         modePopup.item(at: 1)?.title = String(format: L("Press %@ to start and stop"), keys)
         modePopup.selectItem(at: Settings.toggleMode ? 1 : 0)
         keepLoadedCheckbox.state = Settings.keepModelLoaded ? .on : .off
+        insertCheckbox.state = Settings.insertDirectly ? .on : .off
+        updatesCheckbox.state = Settings.checkForUpdates ? .on : .off
+        let words = Settings.vocabulary.count, rules = Settings.replacements.count
+        vocabularyStatus.stringValue = words + rules == 0 ? "" : String(format: L("%d words · %d replacements"), words, rules)
         micStatus.stringValue = Recorder.hasMicAccess ? L("✓ Granted") : L("Not granted")
         axStatus.stringValue = Paster.canPaste ? L("✓ Granted") : L("Not granted")
     }
@@ -202,11 +225,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     @objc private func pickModel() {
         Settings.model = Engine.Model(rawValue: modelPopup.selectedItem?.representedObject as? String ?? "") ?? .whistle
-        refresh()   // la lista de idiomas cambia con el motor
+        refresh()   // the language list changes with the engine
     }
 
     @objc private func pickCleanup() {
-        Settings.cleanup = TextCleanup(rawValue: cleanupPopup.selectedItem?.representedObject as? String ?? "") ?? .off
+        Settings.cleanup = CleanupMode(rawValue: cleanupPopup.selectedItem?.representedObject as? String ?? "") ?? .off
     }
 
     @objc private func resetShortcut() {
@@ -223,6 +246,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     @objc private func pickMode() { Settings.toggleMode = modePopup.indexOfSelectedItem == 1 }
 
+    @objc private func toggleUpdates() { Settings.checkForUpdates = updatesCheckbox.state == .on }
+
+    @objc private func toggleInsert() { Settings.insertDirectly = insertCheckbox.state == .on }
+
+    @objc private func openVocabulary() { vocabularyWindow.show() }
+
     @objc private func toggleKeepLoaded() { Settings.keepModelLoaded = keepLoadedCheckbox.state == .on }
 
     @objc private func toggleLogin() {
@@ -231,7 +260,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func openMicSettings() {
-        // Sin decidir: macOS solo muestra el diálogo si se pide; en Ajustes ni siquiera aparece la app.
+        // Undetermined: macOS only shows the dialog if requested; the app doesn't even appear in Settings.
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             Recorder.requestAccess { [weak self] _ in self?.refresh() }
         } else {
@@ -249,12 +278,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// Preferencias compartidas entre el menú y la ventana de ajustes.
+/// Preferences shared between the menu and the settings window.
 enum Settings {
     static var language: String {
         get {
-            // Uno que el motor actual no tiene (tailandés al pasar a Whistle) se queda guardado para cuando
-            // se vuelva a Apple, pero mientras tanto se dicta en español.
+            // One the current engine doesn't have (Thai when switching to Whistle) stays saved for when
+            // you switch back to Apple, but meanwhile dictation uses Spanish.
             let l = UserDefaults.standard.string(forKey: "language") ?? "es"
             return Engine.languages.contains { $0.code == l } ? l : "es"
         }
@@ -263,16 +292,16 @@ enum Settings {
 
     static let changed = Notification.Name("silbo.settingsChanged")
 
-    /// Limpieza del texto antes de pegarlo (desactivada por defecto).
-    static var cleanup: TextCleanup {
+    /// Text cleanup before pasting (off by default).
+    static var cleanup: CleanupMode {
         get {
-            let c = TextCleanup(rawValue: UserDefaults.standard.string(forKey: "cleanup") ?? "") ?? .off
+            let c = CleanupMode(rawValue: UserDefaults.standard.string(forKey: "cleanup") ?? "") ?? .off
             return c.isAvailable ? c : .basic
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "cleanup") }
     }
 
-    /// Motor de transcripción: Apple si el macOS lo tiene (mucho más preciso), si no Whistle.
+    /// Transcription engine: Apple if macOS has it (much more accurate), otherwise Whistle.
     static var model: Engine.Model {
         get {
             let fallback: Engine.Model = Engine.Model.apple.isAvailable ? .apple : .whistle
@@ -282,7 +311,7 @@ enum Settings {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "model"); NotificationCenter.default.post(name: changed, object: nil) }
     }
 
-    /// Atajo global para dictar (por defecto ⌃⌥Espacio).
+    /// Global shortcut to dictate (default ⌃⌥Space).
     static var shortcut: Shortcut {
         get {
             let d = UserDefaults.standard
@@ -296,7 +325,7 @@ enum Settings {
         }
     }
 
-    /// Atajo global para leer en voz alta el texto seleccionado (por defecto ⌃⌥⇧Espacio).
+    /// Global shortcut to read the selected text aloud (default ⌃⌥⇧Space).
     static var readShortcut: Shortcut {
         get {
             let d = UserDefaults.standard
@@ -310,16 +339,45 @@ enum Settings {
         }
     }
 
-    /// true: una pulsación empieza y otra para. false: mantener pulsado mientras se habla.
+    /// true: one press starts and another stops. false: hold while speaking.
     static var toggleMode: Bool {
         get { UserDefaults.standard.bool(forKey: "toggleMode") }
         set { UserDefaults.standard.set(newValue, forKey: "toggleMode"); NotificationCenter.default.post(name: changed, object: nil) }
     }
 
-    /// El motor no se cierra por inactividad (idleMinutes == 0, ver Engine).
+    /// The engine isn't shut down when idle (idleMinutes == 0, see Engine).
     static var keepModelLoaded: Bool {
         get { (UserDefaults.standard.object(forKey: "idleMinutes") as? Int ?? 3) == 0 }
         set { UserDefaults.standard.set(newValue ? 0 : 3, forKey: "idleMinutes"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    /// Custom vocabulary as the user typed it (one entry per line). See `Vocabulary`.
+    static var vocabularyText: String {
+        get { UserDefaults.standard.string(forKey: "vocabulary") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "vocabulary"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    static var vocabulary: [String] { Vocabulary.parse(vocabularyText) }
+
+    /// Word replacements as the user typed them (`from -> to`, one per line). See `Replacement`.
+    static var replacementsText: String {
+        get { UserDefaults.standard.string(forKey: "replacements") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "replacements"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    static var replacements: [Replacement] { Replacement.parse(replacementsText) }
+
+    /// true: insert the text through Accessibility (doesn't touch the clipboard) and fall back to ⌘V
+    /// when the app doesn't accept it. false (default): always paste with ⌘V.
+    static var insertDirectly: Bool {
+        get { UserDefaults.standard.bool(forKey: "insertDirectly") }
+        set { UserDefaults.standard.set(newValue, forKey: "insertDirectly") }
+    }
+
+    /// Daily background check for a new version (on by default). See `Updater`.
+    static var checkForUpdates: Bool {
+        get { UserDefaults.standard.object(forKey: "checkForUpdates") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "checkForUpdates") }
     }
 
     static var launchAtLogin: Bool {
@@ -333,7 +391,7 @@ enum Settings {
     }
 }
 
-/// Panel "Acerca de" estándar de macOS con autor y enlace a GitHub.
+/// Standard macOS "About" panel with author and GitHub link.
 enum About {
     static let author = "Gotzon Zabala"
     static let github = URL(string: "https://github.com/gotzonza")!
@@ -357,5 +415,5 @@ enum About {
     }
 }
 
-/// Texto localizado: la clave es el texto en inglés (fallback si no hay traducción).
+/// Localized text: the key is the English text (fallback if there is no translation).
 func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }

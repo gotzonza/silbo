@@ -14,7 +14,7 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHumanReadableCopyright</key><string>© 2026 Gotzon Zabala</string>
     <key>LSUIElement</key><true/>
-    <!-- Finder > Abrir con > Silbo: transcribe el archivo (rango Alternate: nunca se vuelve la app por defecto). -->
+    <!-- Finder > Open With > Silbo transcribes the file (Alternate rank: never becomes the default app). -->
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -25,6 +25,11 @@
             <array><string>public.audio</string><string>public.movie</string></array>
         </dict>
     </array>
+    <!-- Sparkle: the feed is attached to every GitHub release by scripts/release.sh. -->
+    <key>SUFeedURL</key><string>https://github.com/gotzonza/silbo/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>ytPGWVFT08//6B+fII/Ao7HYMGHVbS462vFTzE4P5Ik=</string>
+    <!-- Silbo schedules the daily check itself (see Updater.swift) so Sparkle is only loaded when needed. -->
+    <key>SUEnableAutomaticChecks</key><false/>
     <key>NSMicrophoneUsageDescription</key>
     <string>Silbo records your voice while you dictate to turn it into text. Audio is processed on your Mac and never sent anywhere.</string>
 </dict>

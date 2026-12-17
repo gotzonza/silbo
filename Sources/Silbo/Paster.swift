@@ -1,7 +1,9 @@
 import AppKit
 import ApplicationServices
 
-/// Inserta texto en la app activa: portapapeles + Cmd+V, restaurando el portapapeles después.
+/// Inserts text into the active app: clipboard + Cmd+V, restoring the clipboard afterwards. With
+/// Settings › "Insert text without using the clipboard" it first tries to set the text directly through
+/// Accessibility and only pastes if the app doesn't take it.
 enum Paster {
     static var canPaste: Bool { AXIsProcessTrusted() }
 
@@ -12,32 +14,93 @@ enum Paster {
 
     private static let modifiers: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskShift, .maskSecondaryFn]
 
-    /// Devuelve true si va a pegar; si no hay permiso, deja el texto en el portapapeles.
+    /// nspasteboard.org convention: clipboard managers don't record items carrying this type, so the
+    /// dictation and the restored clipboard don't pile up in their history.
+    private static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+
+    /// Returns true if it will insert the text; without permission, leaves it on the clipboard.
     @discardableResult
     static func paste(_ text: String) -> Bool {
-        let pb = NSPasteboard.general
-        let previous = snapshot(pb)
-        pb.clearContents()
-        pb.setString(text, forType: .string)
-        let ours = pb.changeCount
-        guard canPaste else { return false }
-        // Con el atajo aún pulsado (p. ej. ⌃⌥ al parar en modo pulsar/pulsar), el ⌘V llegaría como ⌃⌥⌘V
-        // y no pegaría nada: esperar a que se suelten las teclas modificadoras (máx. 3 s).
+        guard canPaste else {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            return false
+        }
+        // With the shortcut still held (e.g. ⌃⌥ when stopping in press/press mode), ⌘V would arrive as ⌃⌥⌘V
+        // and paste nothing: wait for the modifier keys to be released (max 3 s).
         waitForModifiersReleased(deadline: Date().addingTimeInterval(3)) {
-            postKey(9, flags: .maskCommand)   // V
-
-            // Restaurar el portapapeles solo si nadie lo ha cambiado entretanto.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                guard pb.changeCount == ours else { return }
-                pb.clearContents()
-                if !previous.isEmpty { pb.writeObjects(previous) }
+            guard Settings.insertDirectly else { pasteViaClipboard(text); return }
+            insertViaAccessibility(text) { inserted in
+                if inserted { Log.dictation.info("Text inserted through Accessibility") } else { pasteViaClipboard(text) }
             }
         }
         return true
     }
 
-    /// Copia de todo lo que hay en el portapapeles, con todos sus tipos (imágenes, archivos, texto con
-    /// formato…), no solo el texto plano.
+    private static func pasteViaClipboard(_ text: String) {
+        let pb = NSPasteboard.general
+        let previous = snapshot(pb)
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        pb.setData(Data(), forType: transient)
+        let ours = pb.changeCount
+        postKey(9, flags: .maskCommand)   // V
+
+        // Restore the clipboard only if nobody changed it in the meantime.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            guard pb.changeCount == ours else { return }
+            pb.clearContents()
+            guard !previous.isEmpty else { return }
+            for item in previous { item.setData(Data(), forType: transient) }
+            pb.writeObjects(previous)
+        }
+    }
+
+    // MARK: Direct insertion
+
+    /// Replaces the selection of the focused text field with `text` through Accessibility, then checks
+    /// that the field's value really changed (many apps, Electron ones especially, accept the call and
+    /// do nothing). `done(false)` means nothing was inserted and the caller should paste instead.
+    private static func insertViaAccessibility(_ text: String, done: @escaping (Bool) -> Void) {
+        let system = AXUIElementCreateSystemWide()
+        var ref: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &ref) == .success,
+              let ref, CFGetTypeID(ref) == AXUIElementGetTypeID() else { done(false); return }
+        let field = ref as! AXUIElement
+        AXUIElementSetMessagingTimeout(field, 1)   // a hung app must not freeze Silbo for the default 6 s
+        // Password fields hide their value, so the insertion can't be checked: paste there.
+        guard string(field, kAXSubroleAttribute) != (kAXSecureTextFieldSubrole as String) else { done(false); return }
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(field, kAXSelectedTextAttribute as CFString, &settable) == .success,
+              settable.boolValue, let before = string(field, kAXValueAttribute) else { done(false); return }
+        let selected = string(field, kAXSelectedTextAttribute) ?? ""
+        let expected = (before as NSString).length - (selected as NSString).length + (text as NSString).length
+
+        guard AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString) == .success
+        else { done(false); return }
+        // Some apps update their value a moment later: give them up to 0.3 s.
+        let deadline = Date().addingTimeInterval(0.3)
+        func check() {
+            if let after = string(field, kAXValueAttribute), (after as NSString).length == expected, after.contains(text) {
+                done(true)
+            } else if Date() < deadline {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: check)
+            } else {
+                Log.dictation.notice("Accessibility insertion not confirmed; pasting instead")
+                done(false)
+            }
+        }
+        check()
+    }
+
+    private static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value as? String
+    }
+
+    /// Copy of everything on the clipboard, with all its types (images, files, rich
+    /// text…), not just plain text.
     static func snapshot(_ pb: NSPasteboard) -> [NSPasteboardItem] {
         (pb.pasteboardItems ?? []).map { item in
             let copy = NSPasteboardItem()
@@ -48,7 +111,7 @@ enum Paster {
         }
     }
 
-    /// Pulsa y suelta una tecla (código virtual) con los modificadores dados.
+    /// Presses and releases a key (virtual key code) with the given modifiers.
     static func postKey(_ key: CGKeyCode, flags: CGEventFlags) {
         let src = CGEventSource(stateID: .privateState)
         let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)
@@ -62,7 +125,7 @@ enum Paster {
     static func waitForModifiersReleased(deadline: Date, then action: @escaping () -> Void) {
         let held = CGEventSource.flagsState(.hidSystemState).intersection(modifiers)
         if held.isEmpty || Date() >= deadline {
-            // Un respiro para que la app destino procese también la suelta de las teclas.
+            // A short breather so the target app also processes the key release.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: action)
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { waitForModifiersReleased(deadline: deadline, then: action) }

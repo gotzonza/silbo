@@ -1,6 +1,6 @@
 import Darwin
 
-/// Memoria "real" que macOS atribuye al proceso (la que muestra el Monitor de Actividad como Memoria).
+/// "Real" memory macOS attributes to the process (what Activity Monitor shows as Memory).
 func footprintMB() -> Double {
     var info = task_vm_info_data_t()
     var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
@@ -12,7 +12,7 @@ func footprintMB() -> Double {
     return r == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
 }
 
-/// Memoria de otro proceso (el motor), en MB.
+/// Memory of another process (the engine), in MB.
 func footprintMB(pid: pid_t) -> Double {
     var info = rusage_info_v4()
     let r = withUnsafeMutablePointer(to: &info) {

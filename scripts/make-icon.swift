@@ -1,5 +1,5 @@
-// Genera Resources/AppIcon.icns: ondas de voz que se convierten en líneas de texto.
-// Uso: swift scripts/make-icon.swift  (desde la raíz del repo)
+// Generates Resources/AppIcon.icns: voice waves that turn into lines of text.
+// Usage: swift scripts/make-icon.swift  (from the repo root)
 import AppKit
 
 func render(_ size: Int) -> Data {
@@ -9,9 +9,9 @@ func render(_ size: Int) -> Data {
                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let u = s / 1024   // todo se diseña a 1024
+    let u = s / 1024   // everything is designed at 1024
 
-    // Squircle de macOS (824 px dentro de 1024, con margen para la sombra).
+    // macOS squircle (824 px inside 1024, leaving room for the shadow).
     let tile = NSRect(x: 100 * u, y: 100 * u, width: 824 * u, height: 824 * u)
     let shape = NSBezierPath(roundedRect: tile, xRadius: 185 * u, yRadius: 185 * u)
 
@@ -28,16 +28,16 @@ func render(_ size: Int) -> Data {
     NSGraphicsContext.saveGraphicsState()
     shape.addClip()
     NSGradient(colors: [
-        NSColor(srgbRed: 0.98, green: 0.36, blue: 0.33, alpha: 1),   // coral (abajo-izq.)
+        NSColor(srgbRed: 0.98, green: 0.36, blue: 0.33, alpha: 1),   // coral (bottom left)
         NSColor(srgbRed: 0.90, green: 0.22, blue: 0.47, alpha: 1),
-        NSColor(srgbRed: 0.42, green: 0.22, blue: 0.80, alpha: 1),   // violeta (arriba-der.)
+        NSColor(srgbRed: 0.42, green: 0.22, blue: 0.80, alpha: 1),   // violet (top right)
     ])!.draw(in: tile, angle: 50)
-    // Brillo suave arriba.
+    // Soft highlight at the top.
     NSGradient(colors: [NSColor.white.withAlphaComponent(0.18), NSColor.white.withAlphaComponent(0)])!
         .draw(in: NSRect(x: tile.minX, y: tile.midY, width: tile.width, height: tile.height / 2), angle: -90)
     NSGraphicsContext.restoreGraphicsState()
 
-    // Barras de voz (izquierda) que se aplanan hasta ser líneas de texto (derecha).
+    // Voice bars (left) that flatten into lines of text (right).
     let barW: CGFloat = 52 * u
     let gap: CGFloat = 30 * u
     let cy = 512 * u
@@ -50,7 +50,7 @@ func render(_ size: Int) -> Data {
         NSBezierPath(roundedRect: r, xRadius: barW / 2, yRadius: barW / 2).fill()
         x += barW + gap
     }
-    // Líneas de texto: tres renglones a la derecha.
+    // Lines of text: three lines on the right.
     let lineH: CGFloat = 44 * u
     let tx = x + 12 * u
     let lines: [(dy: CGFloat, w: CGFloat)] = [(110, 150), (0, 120), (-110, 80)]
@@ -77,4 +77,4 @@ let p = Process()
 p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
 p.arguments = ["-c", "icns", set.path, "-o", "Resources/AppIcon.icns"]
 try! p.run(); p.waitUntilExit()
-print(p.terminationStatus == 0 ? "OK -> Resources/AppIcon.icns" : "iconutil falló")
+print(p.terminationStatus == 0 ? "OK -> Resources/AppIcon.icns" : "iconutil failed")

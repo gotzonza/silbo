@@ -1,7 +1,7 @@
 import AppKit
 
-/// Icono de la barra de menús: la misma idea que el icono de la app (barras de voz que se
-/// convierten en renglones de texto), dibujado como imagen plantilla para que macOS lo tiña.
+/// Menu bar icon: the same idea as the app icon (voice bars that
+/// turn into lines of text), drawn as a template image so macOS tints it.
 enum StatusIcon {
     case idle, recording, busy
 
@@ -20,9 +20,9 @@ private func draw(_ state: StatusIcon) {
     let barW: CGFloat = 1.6
     let step: CGFloat = 2.5
     let cy: CGFloat = 9
-    // Alturas proporcionales al icono de la app; al grabar, la onda se amplía.
+    // Heights proportional to the app icon; while recording, the wave grows.
     let heights: [CGFloat] = state == .recording ? [6, 12, 15, 9, 13, 7] : [5, 10, 14, 8, 12, 6]
-    let barAlpha: CGFloat = state == .busy ? 0.35 : 1   // transcribiendo: la voz se apaga, el texto queda
+    let barAlpha: CGFloat = state == .busy ? 0.35 : 1   // transcribing: the voice fades, the text stays
     var x: CGFloat = 0.5
     for h in heights {
         NSColor.black.withAlphaComponent(barAlpha).setFill()

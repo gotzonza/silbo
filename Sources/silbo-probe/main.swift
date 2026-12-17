@@ -1,8 +1,8 @@
 import CCactus
 import Foundation
 
-// Sonda de memoria: carga Whistle (mmap), transcribe un WAV 16 kHz mono PCM16 y
-// mide el RSS/footprint en cada fase.
+// Memory probe: loads Whistle (mmap), transcribes a 16 kHz mono PCM16 WAV and
+// measures RSS/footprint at each phase.
 
 func footprintMB() -> Double {
     var info = task_vm_info_data_t()
@@ -51,17 +51,17 @@ func readWAV(_ url: URL) throws -> [Float] {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { print("uso: silbo-probe <modelo.cact> <audio.wav> [idioma]"); exit(1) }
+guard args.count >= 3 else { print("usage: silbo-probe <model.cact> <audio.wav> [language]"); exit(1) }
 let lang = args.count > 3 ? args[3] : "es"
 
-report("inicio")
+report("start")
 let model = try Data(contentsOf: URL(fileURLWithPath: args[1]), options: .alwaysMapped)
-report("modelo mapeado")
+report("model mapped")
 let rc = model.withUnsafeBytes { raw in
     cactus_load(raw.bindMemory(to: UInt8.self).baseAddress, UInt64(raw.count))
 }
 print("cactus_load ->", rc, rc < 0 ? String(cString: cactus_last_error()) : "")
-report("tras cactus_load")
+report("after cactus_load")
 
 let pcm = try readWAV(URL(fileURLWithPath: args[2]))
 print(String(format: "audio: %.1f s", Double(pcm.count) / 16000))
@@ -74,5 +74,5 @@ for n in 1...3 {
     let ms = Date().timeIntervalSince(t0) * 1000
     print(String(format: "run %d: rc=%d  %.0f ms", n, r, ms))
     if n == 1 { print(String(cString: out)) }
-    report("tras transcribir #\(n)")
+    report("after transcribing #\(n)")
 }

@@ -1,8 +1,8 @@
 import Carbon.HIToolbox
 
-/// Atajo global con evento de pulsar y de soltar. Con Carbon no requiere ningún permiso; los atajos con fn
-/// (que Carbon no distingue) van por un event tap, que necesita el permiso de Accesibilidad.
-/// Se desregistra al liberarse (útil para atajos temporales como Esc durante la grabación).
+/// Global shortcut with press and release events. Carbon needs no permission; shortcuts with fn
+/// (which Carbon can't distinguish) go through an event tap, which needs the Accessibility permission.
+/// Unregisters itself on deinit (useful for temporary shortcuts like Esc while recording).
 final class HotKey {
     var onDown: () -> Void = {}
     var onUp: () -> Void = {}
@@ -10,7 +10,7 @@ final class HotKey {
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
     private var tapPressed = false
-    /// false si otra app (o el sistema) ya tiene ese atajo, o si lleva fn y falta el permiso de Accesibilidad.
+    /// false if another app (or the system) already has that shortcut, or if it uses fn and the Accessibility permission is missing.
     var isRegistered: Bool { ref != nil || tap != nil }
     private var handler: EventHandlerRef?
     private let id: UInt32
@@ -32,7 +32,7 @@ final class HotKey {
             var hk = EventHotKeyID()
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
-            guard hk.id == me.id else { return OSStatus(eventNotHandledErr) }   // es de otro HotKey
+            guard hk.id == me.id else { return OSStatus(eventNotHandledErr) }   // belongs to another HotKey
             if GetEventKind(event) == UInt32(kEventHotKeyPressed) { me.onDown() } else { me.onUp() }
             return noErr
         }, 2, &specs, Unmanaged.passUnretained(self).toOpaque(), &handler)
@@ -46,7 +46,7 @@ final class HotKey {
 
     convenience init(_ shortcut: Shortcut) { self.init(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) }
 
-    /// Prueba a registrar el atajo y lo suelta enseguida.
+    /// Tries to register the shortcut and releases it right away.
     static func isAvailable(_ shortcut: Shortcut) -> Bool { HotKey(shortcut).isRegistered }
 
     deinit {
@@ -59,7 +59,7 @@ final class HotKey {
         if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
     }
 
-    // MARK: Event tap (atajos con fn)
+    // MARK: Event tap (shortcuts with fn)
 
     private static let relevantFlags: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand, .maskSecondaryFn]
 
@@ -86,7 +86,7 @@ final class HotKey {
         tapSource = source
     }
 
-    /// La pulsación del atajo (y su suelta) se consume: no llega a la app activa.
+    /// The shortcut's press (and release) is consumed: it doesn't reach the active app.
     private func handle(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }

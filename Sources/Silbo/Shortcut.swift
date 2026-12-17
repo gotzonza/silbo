@@ -1,12 +1,12 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Atajo de teclado global: código de tecla + modificadores Carbon (controlKey, optionKey…) y `fnKey`.
+/// Global keyboard shortcut: key code + Carbon modifiers (controlKey, optionKey…) and `fnKey`.
 struct Shortcut: Equatable {
     var keyCode: Int
     var modifiers: Int
 
-    /// La tecla fn (🌐). Carbon no la distingue en sus atajos: los que la llevan van por event tap (ver HotKey).
+    /// The fn key (🌐). Carbon can't distinguish it in shortcuts: those that use it go through an event tap (see HotKey).
     static let fnKey = 1 << 17   // kEventKeyModifierFnMask
 
     static let `default` = Shortcut(keyCode: kVK_Space, modifiers: controlKey | optionKey)
@@ -14,7 +14,7 @@ struct Shortcut: Equatable {
 
     var usesFn: Bool { modifiers & Shortcut.fnKey != 0 }
 
-    /// Desde un evento de teclado. nil si no vale como atajo global (sin modificadores y no es F1–F20).
+    /// From a keyboard event. nil if it isn't valid as a global shortcut (no modifiers and not F1–F20).
     init?(event: NSEvent) {
         let f = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         var m = 0
@@ -23,7 +23,7 @@ struct Shortcut: Equatable {
         if f.contains(.shift) { m |= shiftKey }
         if f.contains(.command) { m |= cmdKey }
         let code = Int(event.keyCode)
-        // macOS marca también con .function las flechas, F1–F20, Inicio/Fin…: ahí no indica que se pulse fn.
+        // macOS also flags arrows, F1–F20, Home/End… with .function: there it doesn't mean fn is pressed.
         if f.contains(.function), Shortcut.functionKeys[code] == nil, Shortcut.specialKeys[code] == nil { m |= Shortcut.fnKey }
         guard m & ~shiftKey != 0 || Shortcut.functionKeys[code] != nil else { return nil }
         self.init(keyCode: code, modifiers: m)
@@ -34,7 +34,7 @@ struct Shortcut: Equatable {
         self.modifiers = modifiers
     }
 
-    /// Texto al estilo de macOS: "⌃⌥Space", "⌘⇧D", "F5", "fn⌃Space".
+    /// macOS-style text: "⌃⌥Space", "⌘⇧D", "F5", "fn⌃Space".
     var display: String {
         var s = usesFn ? "fn" : ""
         if modifiers & controlKey != 0 { s += "⌃" }
@@ -44,7 +44,7 @@ struct Shortcut: Equatable {
         return s + Shortcut.keyName(keyCode)
     }
 
-    // MARK: Nombres de teclas
+    // MARK: Key names
 
     private static let functionKeys: [Int: String] = [
         kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
@@ -66,7 +66,7 @@ struct Shortcut: Equatable {
         return character(for: code)?.uppercased() ?? "#\(code)"
     }
 
-    /// Carácter que produce la tecla en la distribución de teclado actual (sin modificadores).
+    /// Character the key produces in the current keyboard layout (no modifiers).
     private static func character(for code: Int) -> String? {
         guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
               let ptr = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
@@ -85,13 +85,13 @@ struct Shortcut: Equatable {
     }
 }
 
-/// Botón que graba un atajo: se pulsa, se teclea la combinación y queda guardada. Esc cancela.
+/// Button that records a shortcut: click it, type the combination and it is saved. Esc cancels.
 final class ShortcutRecorder: NSButton {
     static let began = Notification.Name("silbo.shortcutRecordingBegan")
     static let ended = Notification.Name("silbo.shortcutRecordingEnded")
 
     var onChange: (Shortcut) -> Void = { _ in }
-    /// Atajos de Silbo que no se pueden repetir (mientras se graba están todos desregistrados).
+    /// Silbo shortcuts that can't be duplicated (all are unregistered while recording).
     var taken: () -> [Shortcut] = { [] }
     var shortcut = Shortcut.default { didSet { updateTitle() } }
     private var monitor: Any?
@@ -109,7 +109,7 @@ final class ShortcutRecorder: NSButton {
     @objc private func toggle() { monitor == nil ? start() : stop() }
 
     private func start() {
-        // Mientras se graba, el atajo actual se desregistra para poder volver a teclearlo.
+        // While recording, the current shortcut is unregistered so it can be typed again.
         NotificationCenter.default.post(name: Self.began, object: nil)
         title = L("Type shortcut…")
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
@@ -125,10 +125,10 @@ final class ShortcutRecorder: NSButton {
                 return nil
             }
             guard let s = Shortcut(event: event) else { NSSound.beep(); return nil }
-            guard HotKey.isAvailable(s) else { NSSound.beep(); return nil }   // lo usa otra app o el sistema
-            guard !self.taken().contains(s) else { NSSound.beep(); return nil }   // lo usa otro atajo de Silbo
+            guard HotKey.isAvailable(s) else { NSSound.beep(); return nil }   // used by another app or the system
+            guard !self.taken().contains(s) else { NSSound.beep(); return nil }   // used by another Silbo shortcut
             self.shortcut = s
-            self.onChange(s)   // antes de stop(): al terminar se registra ya el atajo nuevo
+            self.onChange(s)   // before stop(): the new shortcut gets registered as soon as it finishes
             self.stop()
             return nil
         }
@@ -141,7 +141,7 @@ final class ShortcutRecorder: NSButton {
         NotificationCenter.default.post(name: Self.ended, object: nil)
     }
 
-    /// Para de grabar sin cambiar el atajo (p. ej. al cerrar la ventana).
+    /// Stops recording without changing the shortcut (e.g. when the window closes).
     func cancel() { if monitor != nil { stop() } }
 
     private func updateTitle() { title = shortcut.display }

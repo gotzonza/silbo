@@ -1,10 +1,11 @@
+import SilboCore
 @preconcurrency import AVFoundation
 
-/// Transcribe un archivo de audio (o la pista de audio de un vídeo): lo lee poco a poco a 16 kHz mono,
-/// lo corta en las pausas con `Segmenter`, igual que un dictado, y transcribe cada tramo con el motor.
-/// Cada tramo es un párrafo con la hora a la que empieza. No distingue quién habla: transcribe todas las
-/// voces seguidas. El archivo nunca se carga entero en memoria (una hora a 16 kHz serían unos 230 MB).
-final class FileTranscriber: @unchecked Sendable {   // estado mutable compartido solo bajo `lock`
+/// Transcribes an audio file (or the audio track of a video): reads it piece by piece at 16 kHz mono,
+/// splits it at pauses with `Segmenter`, like a dictation, and transcribes each segment with the engine.
+/// Each segment is a paragraph with its start time. It doesn't tell speakers apart: it transcribes all
+/// voices in a row. The file is never loaded whole into memory (one hour at 16 kHz would be about 230 MB).
+final class FileTranscriber: @unchecked Sendable {   // mutable state shared only under `lock`
     struct Paragraph {
         let start: TimeInterval
         let text: String
@@ -15,7 +16,7 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
         let duration: TimeInterval
         let paragraphs: [Paragraph]
 
-        /// Texto plano, con o sin la hora de cada párrafo.
+        /// Plain text, with or without each paragraph's time.
         func text(timestamps: Bool) -> String {
             paragraphs.map { p in
                 timestamps ? "[\(Self.clock(p.start, long: duration >= 3600))] \(p.text)" : p.text
@@ -33,19 +34,19 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
 
     private let engine: Engine
     private let lock = NSLock()
-    private var cancelled = false   // protegido por `lock`
+    private var cancelled = false   // guarded by `lock`
     private var isCancelled: Bool { lock.withLock { cancelled } }
 
     init(engine: Engine) { self.engine = engine }
 
-    /// Para la transcripción en curso; `completion` no llega a llamarse.
+    /// Stops the current transcription; `completion` is never called.
     func cancel() { lock.withLock { cancelled = true } }
 
-    /// Transcribe `url` en segundo plano. `progress` (0…1) y `completion` llegan en el hilo principal.
+    /// Transcribes `url` in the background. `progress` (0…1) and `completion` arrive on the main thread.
     func run(_ url: URL, language: String,
              progress: @escaping (Double) -> Void,
              completion: @escaping (Result<Transcript, Failure>) -> Void) {
-        engine.beginDictation()   // arranca el motor ya y lo fija durante todo el archivo
+        engine.beginDictation()   // starts the engine now and keeps it pinned for the whole file
         Task.detached(priority: .userInitiated) {
             let asset = AVURLAsset(url: url)
             let readable = (try? await asset.load(.isReadable)) ?? false
@@ -69,7 +70,7 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
         }
     }
 
-    // MARK: Trabajo (fuera del hilo principal)
+    // MARK: Work (off the main thread)
 
     private func transcribe(_ asset: AVURLAsset, _ tracks: [AVAssetTrack], _ url: URL, _ duration: TimeInterval,
                             _ language: String, _ progress: @escaping (Double) -> Void) -> Result<Transcript, Failure> {
@@ -91,7 +92,7 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
         let total = max(duration * Double(Segmenter.rate), 1)
         var segmenter = Segmenter()
         var buffer: [Float] = []
-        var consumed = 0   // muestras ya enviadas al motor: el inicio del tramo siguiente
+        var consumed = 0   // samples already sent to the engine: the start of the next segment
         var read = 0
         var paragraphs: [Paragraph] = []
         var lost = 0
@@ -99,9 +100,10 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
         func send(_ pcm: [Float]) {
             let start = TimeInterval(consumed) / Double(Segmenter.rate)
             consumed += pcm.count
-            guard pcm.count >= Segmenter.rate * 3 / 10 else { return }   // < 0,3 s: nada que transcribir
+            guard pcm.count >= Segmenter.rate * 3 / 10 else { return }   // < 0.3 s: nothing to transcribe
             if let raw = engine.transcribeNow(pcm, language: language) {
-                let text = Settings.cleanup == .off ? raw : TextCleanup.basic(raw)
+                let cleaned = Settings.cleanup == .off ? raw : TextCleanup.basic(raw)
+                let text = Replacement.apply(Settings.replacements, to: cleaned)
                 if !text.isEmpty { paragraphs.append(Paragraph(start: start, text: text)) }
             } else {
                 lost += 1
@@ -118,7 +120,7 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
             chunk.withUnsafeMutableBytes { _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes, destination: $0.baseAddress!) }
             read += chunk.count
             buffer += chunk
-            // De segundo en segundo, como el micrófono: el Segmenter reanaliza lo pendiente en cada llamada.
+            // One second at a time, like the microphone: Segmenter re-analyzes the pending audio on every call.
             while buffer.count >= Segmenter.rate {
                 let second = Array(buffer.prefix(Segmenter.rate))
                 buffer.removeFirst(Segmenter.rate)
@@ -127,13 +129,13 @@ final class FileTranscriber: @unchecked Sendable {   // estado mutable compartid
         }
         if isCancelled { reader.cancelReading(); return .failure(.unreadable) }
         if reader.status == .failed {
-            Log.dictation.error("No se pudo leer el archivo: \(reader.error?.localizedDescription ?? "?", privacy: .public)")
+            Log.dictation.error("Could not read the file: \(reader.error?.localizedDescription ?? "?", privacy: .public)")
             if read == 0 { return .failure(.unreadable) }
         }
         send(segmenter.take() + buffer)
 
         let secs = Int(Date().timeIntervalSince(started))
-        Log.dictation.info("Archivo transcrito: \(seconds(read), privacy: .public) en \(secs, privacy: .public) s, \(paragraphs.count, privacy: .public) párrafos, \(lost, privacy: .public) tramos perdidos")
+        Log.dictation.info("File transcribed: \(seconds(read), privacy: .public) in \(secs, privacy: .public) s, \(paragraphs.count, privacy: .public) paragraphs, \(lost, privacy: .public) segments lost")
         return .success(Transcript(file: url, duration: Double(read) / Double(Segmenter.rate), paragraphs: paragraphs))
     }
 }

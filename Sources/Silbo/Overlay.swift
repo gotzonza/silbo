@@ -1,7 +1,7 @@
 import AppKit
 
-/// Píldora flotante en la parte baja de la pantalla mientras se graba / transcribe.
-/// No roba el foco (el texto se pega en la app activa) ni recibe clics. Solo existe mientras se ve.
+/// Floating pill at the bottom of the screen while recording / transcribing.
+/// It doesn't steal focus (the text is pasted into the active app) or receive clicks. It only exists while visible.
 final class Overlay {
     private var panel: NSPanel?
     private var dot: NSView?
@@ -9,10 +9,10 @@ final class Overlay {
     private var bars: LevelBars?
     private var barsWidth: NSLayoutConstraint?
     private var barsGap: NSLayoutConstraint?
-    /// Pantalla en la que apareció: la píldora no salta de monitor al refrescarse (cuenta atrás).
+    /// Screen it appeared on: the pill doesn't jump between monitors when it refreshes (countdown).
     private var screen: NSScreen?
 
-    /// Con `remaining` (segundos hasta el límite de grabación) muestra la cuenta atrás en lugar de la ayuda.
+    /// With `remaining` (seconds until the recording limit) it shows the countdown instead of the hint.
     func showListening(remaining: Int? = nil) {
         let text = NSMutableAttributedString(string: L("Listening…"), attributes: [.foregroundColor: NSColor.labelColor])
         if let remaining {
@@ -29,7 +29,7 @@ final class Overlay {
         show(text: text, color: .systemRed, pulse: true, meter: true)
     }
 
-    /// Nivel del micrófono (0…1) para las barras mientras se escucha.
+    /// Microphone level (0…1) for the bars while listening.
     func push(level: Float) { bars?.push(level) }
 
     func showTranscribing() {
@@ -37,7 +37,7 @@ final class Overlay {
              color: .controlAccentColor, pulse: true, meter: false)
     }
 
-    /// Progreso de la transcripción de un archivo (0…100).
+    /// Progress of a file transcription (0…100).
     func showTranscribingFile(percent: Int) {
         let text = NSMutableAttributedString(string: L("Transcribing file…"), attributes: [.foregroundColor: NSColor.labelColor])
         text.append(NSAttributedString(string: "   " + String(format: L("%d%%"), percent), attributes: [
@@ -75,7 +75,7 @@ final class Overlay {
         }
         label.attributedStringValue = full
         dot.layer?.backgroundColor = color.cgColor
-        // La cuenta atrás refresca la píldora cada segundo: no reiniciar el parpadeo si ya está en marcha.
+        // The countdown refreshes the pill every second: don't restart the blinking if it's already running.
         if !pulse { dot.layer?.removeAllAnimations() }
         if pulse, dot.layer?.animation(forKey: "pulse") == nil {
             let a = CABasicAnimation(keyPath: "opacity")
@@ -144,7 +144,7 @@ final class Overlay {
     }
 }
 
-/// Barras de nivel que se desplazan de derecha a izquierda según se habla.
+/// Level bars that scroll from right to left as you speak.
 private final class LevelBars: NSView {
     static let count = 16
     static let barWidth: CGFloat = 3
@@ -173,7 +173,7 @@ private final class LevelBars: NSView {
     }
 
     private func tick() {
-        // Sube rápido, baja suave; el pico se consume en cada fotograma.
+        // Rises fast, falls smoothly; the peak is consumed on each frame.
         current = target > current ? current + (target - current) * 0.7 : current * 0.75
         target = 0
         history.removeFirst()

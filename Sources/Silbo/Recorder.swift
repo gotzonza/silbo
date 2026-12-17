@@ -1,38 +1,38 @@
 import AVFoundation
 
-/// Captura del micrófono a 16 kHz mono Float32. El AVAudioEngine solo existe mientras se graba.
+/// Microphone capture at 16 kHz mono Float32. The AVAudioEngine only exists while recording.
 final class Recorder {
     private var engine: AVAudioEngine?
-    /// Audio aún no entregado por `onChunk` y, mientras la grabación dure ≤ `keepAllSeconds`, también el ya
-    /// entregado (para poder transcribirla entera si falla un tramo). Protegido por `lock`.
+    /// Audio not yet delivered by `onChunk` and, while the recording lasts <= `keepAllSeconds`, also what was
+    /// already delivered (so the whole recording can be transcribed if a segment fails). Guarded by `lock`.
     private var samples: [Float] = []
-    private var total = 0         // muestras grabadas en total (protegido por `lock`)
-    private var trimmed = false   // ya se descartó audio entregado (protegido por `lock`)
-    /// Hasta esta duración se guarda la grabación entera; pasada, solo lo que falta por entregar.
+    private var total = 0         // total samples recorded (guarded by `lock`)
+    private var trimmed = false   // delivered audio has already been discarded (guarded by `lock`)
+    /// Up to this duration the whole recording is kept; beyond it, only what is still undelivered.
     static let keepAllSeconds = 120
     private let lock = NSLock()
-    private var session = 0   // protegido por `lock`; descarta buffers de grabaciones ya paradas
-    /// Parar AVAudioEngine puede tardar segundos (memoria justa, micro Bluetooth): nunca en el hilo principal.
+    private var session = 0   // guarded by `lock`; discards buffers from recordings already stopped
+    /// Stopping AVAudioEngine can take seconds (low memory, Bluetooth mic): never on the main thread.
     private static let teardown = DispatchQueue(label: "silbo.recorder.teardown", qos: .userInitiated)
-    /// Tope de seguridad: al llegar se avisa por `onLimit` (la app para y transcribe) en vez de seguir
-    /// grabando a ciegas. 16 kHz mono Float32 ≈ 3,8 MB por minuto.
+    /// Safety cap: when reached, `onLimit` fires (the app stops and transcribes) instead of recording
+    /// blindly. 16 kHz mono Float32 is about 3.8 MB per minute.
     static let maxSeconds = 15 * 60
-    /// Se ha llegado a `maxSeconds`; en el hilo principal, una vez por grabación.
+    /// `maxSeconds` was reached; called on the main thread, once per recording.
     var onLimit: (() -> Void)?
-    private var limitHit = false        // protegido por `lock`
-    private var convertErrors = 0       // protegido por `lock`
-    /// Nivel de entrada normalizado (0…1), entregado en el hilo principal mientras se graba.
+    private var limitHit = false        // guarded by `lock`
+    private var convertErrors = 0       // guarded by `lock`
+    /// Normalized input level (0…1), delivered on the main thread while recording.
     var onLevel: ((Float) -> Void)?
-    /// Trozos de audio nuevos (≥ `chunkSeconds`) mientras se graba, en el hilo principal, para transcribir
-    /// sobre la marcha. `stop()` devuelve aparte lo que aún no se ha entregado.
+    /// New audio chunks (>= `chunkSeconds`) while recording, on the main thread, to transcribe
+    /// on the fly. `stop()` separately returns whatever has not been delivered yet.
     var onChunk: (([Float]) -> Void)?
     static let chunkSeconds = 1
-    private var delivered = 0   // muestras ya entregadas por `onChunk` (protegido por `lock`)
+    private var delivered = 0   // samples already delivered by `onChunk` (guarded by `lock`)
     private var chunkTimer: Timer?
 
     var isRecording: Bool { engine != nil }
 
-    /// Segundos grabados hasta ahora en la grabación en curso.
+    /// Seconds recorded so far in the current recording.
     var recordedSeconds: Int { lock.withLock { total } / 16000 }
 
     static var hasMicAccess: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
@@ -60,7 +60,7 @@ final class Recorder {
         limitHit = false; convertErrors = 0
         let mine = session
         lock.unlock()
-        Log.dictation.info("Grabando: entrada \(inFormat.sampleRate, privacy: .public) Hz, \(inFormat.channelCount, privacy: .public) canales")
+        Log.dictation.info("Recording: input \(inFormat.sampleRate, privacy: .public) Hz, \(inFormat.channelCount, privacy: .public) channels")
 
         input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
             guard let self else { return }
@@ -100,7 +100,7 @@ final class Recorder {
             }
             self.lock.unlock()
             if reachedLimit {
-                Log.dictation.notice("Límite de \(Recorder.maxSeconds, privacy: .public) s alcanzado")
+                Log.dictation.notice("Limit of \(Recorder.maxSeconds, privacy: .public) s reached")
                 DispatchQueue.main.async { self.onLimit?() }
             }
         }
@@ -111,13 +111,13 @@ final class Recorder {
         chunkTimer = t
     }
 
-    /// Solo en el hilo principal, igual que `stop()`: así ningún trozo se entrega después de parar.
+    /// Main thread only, like `stop()`: that way no chunk is delivered after stopping.
     private func deliverChunk() {
         lock.lock()
         let chunk = samples.count - delivered >= Recorder.chunkSeconds * 16000 ? Array(samples[delivered...]) : []
         delivered += chunk.count
         if total > Recorder.keepAllSeconds * 16000 {
-            // Ya no se transcribirá entera: lo entregado sobra (15 min serían ~57 MB).
+            // It will no longer be transcribed whole: what was delivered is not needed (15 min would be ~57 MB).
             samples.removeFirst(delivered)
             delivered = 0
             trimmed = true
@@ -126,8 +126,8 @@ final class Recorder {
         if !chunk.isEmpty { onChunk?(chunk) }
     }
 
-    /// Para la grabación y devuelve al instante el total de muestras grabadas, la grabación entera (solo si
-    /// dura ≤ `keepAllSeconds`) y lo que `onChunk` aún no entregó; el motor de audio se libera en segundo plano.
+    /// Stops the recording and immediately returns the total samples recorded, the whole recording (only if
+    /// it lasts <= `keepAllSeconds`) and what `onChunk` has not yet delivered; the audio engine is released in the background.
     func stop() -> (count: Int, all: [Float]?, rest: [Float]) {
         guard let engine else { return (0, nil, []) }
         self.engine = nil
@@ -143,8 +143,8 @@ final class Recorder {
         delivered = 0
         total = 0
         lock.unlock()
-        Log.dictation.info("Grabación parada: \(seconds(count), privacy: .public)")
-        if errors > 0 { Log.dictation.error("\(errors, privacy: .public) búferes de audio no se pudieron convertir") }
+        Log.dictation.info("Recording stopped: \(seconds(count), privacy: .public)")
+        if errors > 0 { Log.dictation.error("\(errors, privacy: .public) audio buffers could not be converted") }
         Recorder.teardown.async {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()

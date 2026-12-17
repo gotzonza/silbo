@@ -1,14 +1,14 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Ventana con la transcripción de un archivo: se puede copiar o guardar como .txt, con o sin la hora de
-/// cada párrafo. Una por archivo; se libera al cerrarla.
+/// Window with a file's transcription: it can be copied or saved as .txt, with or without the time of
+/// each paragraph. One per file; released when closed.
 final class TranscriptWindow: NSWindowController, NSWindowDelegate {
-    /// Ventanas abiertas (si no, se liberarían nada más mostrarse).
+    /// Open windows (otherwise they would be released as soon as they are shown).
     private static var open: [TranscriptWindow] = []
 
     private let transcript: FileTranscriber.Transcript
-    /// El NSTextView que crea `scrollableTextView()`.
+    /// The NSTextView created by `scrollableTextView()`.
     private weak var textViewRef: NSTextView?
     private let timestampsCheckbox = NSButton(checkboxWithTitle: L("Timestamps"), target: nil, action: nil)
 

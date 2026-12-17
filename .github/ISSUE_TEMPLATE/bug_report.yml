@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Silbo version
+      description: Menu bar icon › About Silbo
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac
+      placeholder: "macOS 27.2, MacBook Air M2"
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - Apple (SpeechTranscriber)
+        - Whistle (Cactus)
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Dictation language
+      placeholder: "Spanish"
+  - type: input
+    id: app
+    attributes:
+      label: App you were dictating into
+      description: Paste problems often depend on the target app.
+      placeholder: "Slack, VS Code, Notes…"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Silbo never logs what you say, only timings and errors. Run this right after the problem and paste the output:
+        `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.silbo.Silbo"' --info`
+      render: text

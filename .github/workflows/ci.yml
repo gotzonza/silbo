@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    # Apple's speech model and Foundation Models need the macOS 26 SDK (Xcode 26 or later).
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: swift --version
+
+      - name: Download the Cactus runtime
+        run: ./scripts/fetch-cactus.sh
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test

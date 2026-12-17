@@ -3,8 +3,8 @@ import ApplicationServices
 import AVFoundation
 import NaturalLanguage
 
-/// Texto seleccionado en la app activa. Primero por Accesibilidad (no toca el portapapeles); si la app
-/// no lo expone (Electron, parte de Chrome, terminales…), simulando ⌘C y restaurando el portapapeles.
+/// Selected text in the active app. First via Accessibility (doesn't touch the clipboard); if the app
+/// doesn't expose it (Electron, parts of Chrome, terminals…), by simulating ⌘C and restoring the clipboard.
 enum Selection {
     static func read(_ done: @escaping (String?) -> Void) {
         if let text = viaAccessibility(), !text.isEmpty { done(text); return }
@@ -26,10 +26,10 @@ enum Selection {
         let pb = NSPasteboard.general
         let previous = Paster.snapshot(pb)
         let before = pb.changeCount
-        // Con el atajo aún pulsado el ⌘C llegaría como ⌃⌥⌘C: esperar a que se suelten los modificadores.
+        // With the shortcut still held, ⌘C would arrive as ⌃⌥⌘C: wait for the modifiers to be released.
         Paster.waitForModifiersReleased(deadline: Date().addingTimeInterval(3)) {
             Paster.postKey(8, flags: .maskCommand)   // C
-            // Sin selección muchas apps no copian nada: dar hasta 0,5 s a que cambie el portapapeles.
+            // With no selection many apps copy nothing: allow up to 0.5 s for the clipboard to change.
             poll(until: Date().addingTimeInterval(0.5)) { pb.changeCount != before } then: { changed in
                 guard changed else { done(nil); return }
                 let text = pb.string(forType: .string)
@@ -47,11 +47,11 @@ enum Selection {
     }
 }
 
-/// Lee texto en voz alta con las voces del sistema, eligiendo la voz por el idioma del propio texto.
+/// Reads text aloud with the system voices, choosing the voice by the text's own language.
 final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     enum Failure: Error { case noVoice(language: String) }
 
-    /// Se llama al terminar o al pararse la lectura en curso (no las anteriores que se interrumpieron).
+    /// Called when the current reading finishes or is stopped (not for earlier ones that were interrupted).
     var onFinish: () -> Void = {}
     private let synth = AVSpeechSynthesizer()
     private var current: AVSpeechUtterance?
@@ -61,11 +61,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         synth.delegate = self
     }
 
-    /// `fallbackLanguage`: código ISO (es, en…) cuando el texto es demasiado corto o ambiguo para detectarlo.
+    /// `fallbackLanguage`: ISO code (es, en…) used when the text is too short or ambiguous to detect.
     func speak(_ text: String, fallbackLanguage: String) throws {
         let language = Self.detectLanguage(text) ?? fallbackLanguage
         guard let voice = Self.bestVoice(for: language) else { throw Failure.noVoice(language: language) }
-        Log.dictation.info("Leyendo \(text.count, privacy: .public) caracteres en \(language, privacy: .public) con \(voice.name, privacy: .public)")
+        Log.dictation.info("Reading \(text.count, privacy: .public) characters in \(language, privacy: .public) with \(voice.name, privacy: .public)")
         let u = AVSpeechUtterance(string: text)
         u.voice = voice
         current = u
@@ -95,16 +95,16 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         return lang.rawValue
     }
 
-    /// La mejor voz instalada para el idioma: calidad Premium > Mejorada > normal, y a igualdad la de la
-    /// región del usuario (es-ES antes que es-MX si el Mac está en España). Sin voces "de broma".
+    /// The best installed voice for the language: Premium > Enhanced > standard quality, and on a tie the one for the
+    /// user's region (es-ES before es-MX if the Mac is in Spain). No novelty voices.
     static func bestVoice(for language: String) -> AVSpeechSynthesisVoice? {
         let base = language.split(separator: "-").first.map(String.init) ?? language
         let region = Locale.current.region?.identifier
         let candidates = AVSpeechSynthesisVoice.speechVoices().filter { v in
             v.language.split(separator: "-").first.map(String.init) == base && !v.voiceTraits.contains(.isNoveltyVoice)
         }
-        // Si la región del usuario no tiene voz (francés en un Mac de España), la región principal del idioma
-        // (fr-FR, no fr-CA; nl-NL, no nl-BE).
+        // If the user's region has no voice (French on a Mac in Spain), the language's main region
+        // (fr-FR, not fr-CA; nl-NL, not nl-BE).
         let main = Locale(identifier: Locale.Language(identifier: base).maximalIdentifier).region?.identifier
         let fallbackVariant = main.map { "\(base)-\($0)" }
         return candidates.max { a, b in

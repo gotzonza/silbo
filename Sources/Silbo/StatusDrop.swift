@@ -1,12 +1,12 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Capa transparente sobre el icono de la barra de menús que acepta soltar encima un archivo de audio o
-/// vídeo para transcribirlo. No recibe clics (`hitTest` → nil): el menú se sigue abriendo igual.
+/// Transparent layer over the menu bar icon that accepts an audio or video file dropped on it
+/// to transcribe it. It doesn't receive clicks (`hitTest` → nil): the menu still opens as usual.
 final class StatusDrop: NSView {
-    /// Archivo soltado (en el hilo principal).
+    /// Dropped file (on the main thread).
     var onDrop: (URL) -> Void = { _ in }
-    /// false mientras no se puede empezar (grabando, transcribiendo…): el icono no acepta el archivo.
+    /// false while it can't start (recording, transcribing…): the icon doesn't accept the file.
     var canDrop: () -> Bool = { true }
 
     override init(frame: NSRect) {
@@ -19,7 +19,7 @@ final class StatusDrop: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Primer archivo del arrastre si es audio o vídeo.
+    /// First file of the drag if it is audio or video.
     private func mediaURL(_ info: NSDraggingInfo) -> URL? {
         let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self],
                                                        options: [.urlReadingFileURLsOnly: true]) as? [URL]

@@ -1,6 +1,7 @@
 // swift-tools-version:6.0
 import PackageDescription
 
+// libcactus.a is not in git: scripts/fetch-cactus.sh downloads it (checksum verified) into vendor/cactus.
 let cactusLink: [LinkerSetting] = [
     .unsafeFlags(["-L", "vendor/cactus", "-lcactus"]),
     .linkedLibrary("c++"),
@@ -10,14 +11,23 @@ let cactusLink: [LinkerSetting] = [
 let package = Package(
     name: "silbo",
     platforms: [.macOS(.v14)],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0"),
+    ],
     targets: [
         .target(name: "CCactus"),
-        // La app de barra de menú no enlaza el motor: solo habla con el proceso auxiliar.
+        // Pure logic shared by the app and its tests (text cleanup, segmentation, replacements, history).
+        // The AppKit targets still compile in Swift 5 mode: Swift 6's runtime isolation checks would need
+        // a careful audit of every GCD callback first.
+        .target(name: "SilboCore"),   // Swift 6 language mode (strict concurrency)
+        // The menu bar app does not link the speech engine: it only talks to the helper process.
         .executableTarget(
             name: "Silbo",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            dependencies: ["SilboCore", .product(name: "Sparkle", package: "Sparkle")],
+            swiftSettings: [.swiftLanguageMode(.v5)],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        // Proceso auxiliar con Whistle. Muere cuando se cierra su stdin.
+        // Helper process for Whistle and Apple's model. It exits when its stdin closes.
         .executableTarget(
             name: "silbo-engine",
             dependencies: ["CCactus"],
@@ -28,6 +38,10 @@ let package = Package(
             name: "silbo-probe",
             dependencies: ["CCactus"],
             linkerSettings: cactusLink
+        ),
+        .testTarget(
+            name: "SilboCoreTests",
+            dependencies: ["SilboCore"]
         ),
     ]
 )

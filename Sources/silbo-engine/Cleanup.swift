@@ -1,8 +1,8 @@
 import Foundation
 import FoundationModels
 
-// Limpieza del texto dictado con el modelo local de Apple Intelligence (Foundation Models, macOS 26+).
-// Como la voz, el modelo vive en un proceso del sistema: aquí solo hay una sesión ligera.
+// Cleanup of dictated text with Apple Intelligence's local model (Foundation Models, macOS 26+).
+// Like speech, the model lives in a system process: only a lightweight session lives here.
 
 @available(macOS 26, *)
 @Generable
@@ -31,7 +31,7 @@ enum Cleanup {
 
     private static let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
 
-    /// Texto limpio, o nil si el modelo no está disponible, falla o el resultado no parece fiable.
+    /// Cleaned text, or nil if the model is unavailable, fails or the result looks unreliable.
     static func clean(_ text: String) -> String? {
         guard case .available = model.availability else { return nil }
         let done = DispatchSemaphore(value: 0)
@@ -44,7 +44,7 @@ enum Cleanup {
         }
         done.wait()
         guard let out = out?.trimmingCharacters(in: .whitespacesAndNewlines), !out.isEmpty else { return nil }
-        // Si ha crecido mucho o se ha quedado en nada, probablemente ha respondido en vez de limpiar.
+        // If it grew a lot or shrank to nothing, it probably answered instead of cleaning.
         let ratio = Double(out.count) / Double(max(text.count, 1))
         return ratio > 1.15 || ratio < 0.4 ? nil : out
     }

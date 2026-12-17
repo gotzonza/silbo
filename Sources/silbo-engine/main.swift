@@ -2,18 +2,20 @@ import CCactus
 import Foundation
 import Speech
 
-// Proceso auxiliar de Silbo: transcribe lo que le llega por stdin con Whistle o, si se arranca con
-// `--apple`, con SpeechTranscriber de Apple (macOS 26+).
+// Silbo helper process: transcribes whatever arrives on stdin with Whistle or, if started with
+// `--apple`, with Apple's SpeechTranscriber (macOS 26+).
 //
-// Uso: silbo-engine <modelo.cact> | silbo-engine --apple
+// Usage: silbo-engine <model.cact> | silbo-engine --apple   [--vocabulary "<word>\n<word>…"]
 //
-// Petición : u32 longitud_idioma | idioma (UTF-8) | u32 n_muestras | n × Float32 (16 kHz mono)
-// Respuesta: u32 longitud | JSON con "text"   (longitud 0 = error)
+// --vocabulary: names and jargon to favour, one per line (custom vocabulary from Settings).
 //
-// Con idioma "clean" la petición es de limpieza (Foundation Models, macOS 26+) y lleva texto, no audio:
-// u32 longitud_idioma | "clean" | u32 n_bytes | texto (UTF-8)
-// (enteros little-endian). Termina cuando stdin se cierra, es decir, cuando la app lo suelta
-// o muere, así que nunca quedan procesos huérfanos.
+// Request : u32 language_length | language (UTF-8) | u32 n_samples | n × Float32 (16 kHz mono)
+// Response: u32 length | JSON with "text"   (length 0 = error)
+//
+// With language "clean" the request is a cleanup (Foundation Models, macOS 26+) and carries text, not audio:
+// u32 language_length | "clean" | u32 n_bytes | text (UTF-8)
+// (little-endian integers). Exits when stdin closes, i.e. when the app lets go of it
+// or dies, so no orphaned processes are left.
 
 func readExact(_ ptr: UnsafeMutableRawPointer, _ n: Int) -> Bool {
     var got = 0
@@ -46,6 +48,13 @@ func reply(_ body: [UInt8]) {
 
 guard CommandLine.arguments.count > 1 else { exit(2) }
 let useApple = CommandLine.arguments[1] == "--apple"
+let vocabulary: [String] = {
+    guard let i = CommandLine.arguments.firstIndex(of: "--vocabulary"), i + 1 < CommandLine.arguments.count
+    else { return [] }
+    return CommandLine.arguments[i + 1].split(separator: "\n").map(String.init)
+}()
+// Cactus takes the keywords as one newline-separated C string (nil = none).
+let keywords: [CChar]? = vocabulary.isEmpty ? nil : Array(vocabulary.joined(separator: "\n").utf8CString)
 
 if useApple {
     guard #available(macOS 26, *), SpeechTranscriber.isAvailable else { exit(3) }
@@ -81,7 +90,7 @@ while let langLen = readU32() {
 
     if useApple, #available(macOS 26, *) {
         let code = String(decoding: lang.prefix(langLen), as: UTF8.self)
-        let text = AppleEngine.transcribe(pcm, language: code)
+        let text = AppleEngine.transcribe(pcm, language: code, vocabulary: vocabulary)
         let json = text.flatMap { try? JSONSerialization.data(withJSONObject: ["text": $0]) }
         reply(json.map { Array($0) } ?? [])
         continue
@@ -89,7 +98,11 @@ while let langLen = readU32() {
 
     let r = lang.withUnsafeBufferPointer { l in
         l.baseAddress!.withMemoryRebound(to: CChar.self, capacity: l.count) { code in
-            cactus_transcribe(pcm, Int32(count), code, nil, 0, &out, Int32(out.count))
+            if let keywords {
+                keywords.withUnsafeBufferPointer { cactus_transcribe(pcm, Int32(count), code, $0.baseAddress, 0, &out, Int32(out.count)) }
+            } else {
+                cactus_transcribe(pcm, Int32(count), code, nil, 0, &out, Int32(out.count))
+            }
         }
     }
     if r < 0 {

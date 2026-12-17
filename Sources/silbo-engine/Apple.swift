@@ -2,30 +2,30 @@ import AVFoundation
 import Foundation
 import Speech
 
-// Motor de Apple (macOS 26+): SpeechTranscriber y, para los idiomas que no cubre (neerlandés, polaco),
-// DictationTranscriber. El modelo lo carga el sistema en su propio proceso, así que aquí apenas se gasta
-// memoria. Cada petición es un análisis nuevo, igual que con Whistle.
+// Apple engine (macOS 26+): SpeechTranscriber and, for languages it doesn't cover (Dutch, Polish),
+// DictationTranscriber. The system loads the model in its own process, so very little
+// memory is used here. Each request is a fresh analysis, same as with Whistle.
 
 @available(macOS 26, *)
 enum AppleEngine {
     private enum Kind { case speech, dictation }
 
-    /// Locale y transcriptor ya preparados (soportado y con el modelo descargado), por idioma pedido.
+    /// Locale and transcriber already prepared (supported and with the model downloaded), per requested language.
     nonisolated(unsafe) private static var ready: [String: (Locale, Kind)] = [:]
 
-    /// Transcribe PCM 16 kHz mono. Bloquea hasta tener el texto; nil si falla.
-    static func transcribe(_ pcm: [Float], language: String) -> String? {
+    /// Transcribes 16 kHz mono PCM. Blocks until the text is ready; nil on failure.
+    static func transcribe(_ pcm: [Float], language: String, vocabulary: [String] = []) -> String? {
         let done = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var text: String?
         Task.detached {
-            text = try? await run(pcm, language)
+            text = try? await run(pcm, language, vocabulary)
             done.signal()
         }
         done.wait()
         return text
     }
 
-    private static func run(_ pcm: [Float], _ language: String) async throws -> String? {
+    private static func run(_ pcm: [Float], _ language: String, _ vocabulary: [String]) async throws -> String? {
         guard let (locale, kind) = try await prepare(language) else { return nil }
         let module = makeModule(locale, kind)
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]),
@@ -42,6 +42,13 @@ enum AppleEngine {
         }
         let (input, feed) = AsyncStream<AnalyzerInput>.makeStream()
         let analyzer = SpeechAnalyzer(modules: [module])
+        if !vocabulary.isEmpty {
+            // Custom vocabulary: biases recognition towards these words. As of macOS 27 only
+            // DictationTranscriber uses it; SpeechTranscriber accepts the context and ignores it.
+            let context = AnalysisContext()
+            context.contextualStrings[.general] = vocabulary
+            try? await analyzer.setContext(context)
+        }
         try await analyzer.start(inputSequence: input)
         feed.yield(AnalyzerInput(buffer: buffer))
         feed.finish()
@@ -56,8 +63,8 @@ enum AppleEngine {
         }
     }
 
-    /// Elige transcriptor y locale (con la región del sistema si encaja: es → es_ES en España) y
-    /// descarga el modelo la primera vez.
+    /// Picks the transcriber and locale (with the system region if it fits: es → es_ES in Spain) and
+    /// downloads the model the first time.
     private static func prepare(_ language: String) async throws -> (Locale, Kind)? {
         if let r = ready[language] { return r }
         var wanted = [Locale(identifier: language)]
