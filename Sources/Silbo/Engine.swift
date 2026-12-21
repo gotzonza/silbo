@@ -306,10 +306,10 @@ final class Engine {
 
     /// Applies the chosen cleanup. If the AI one is unavailable or fails, falls back to the basic one.
     private func clean(_ raw: String, language: String) -> String {
-        guard Settings.cleanup != .off else { return raw }
-        // Periods inserted at thinking pauses ("look at the. The sizes"): removed before cleaning
-        // so the AI receives the whole sentence.
+        // Periods inserted at thinking pauses ("look at the. The sizes"): a recognizer error, not style,
+        // so removed even with cleanup off; before cleaning, so the AI receives the whole sentence.
         let text = TextCleanup.mergeBrokenSentences(raw, language: language)
+        guard Settings.cleanup != .off else { return text }
         switch Settings.cleanup {
         case .off: return text
         case .basic: return TextCleanup.basic(text)

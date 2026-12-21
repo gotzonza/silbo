@@ -55,7 +55,19 @@ struct MergeBrokenSentencesTests {
     @Test func joinsAtWordsThatNeverEndASentence() {
         let raw = "Revisa los proyectos y mira las. Los tamaños que tienen. Y ordénalos por. Por lo que ocupan."
         #expect(TextCleanup.mergeBrokenSentences(raw, language: "es")
-            == "Revisa los proyectos y mira las los tamaños que tienen. Y ordénalos por por lo que ocupan.")
+            == "Revisa los proyectos y mira las los tamaños que tienen y ordénalos por por lo que ocupan.")
+    }
+
+    @Test func joinsBeforeConjunctionsThatContinueTheSentence() {
+        let raw = "Descargará todo en el local. Y se le explicará que no hay internet. Que solo es local."
+        #expect(TextCleanup.mergeBrokenSentences(raw, language: "es")
+            == "Descargará todo en el local y se le explicará que no hay internet que solo es local.")
+        #expect(TextCleanup.mergeBrokenSentences("Buy milk. And bread.", language: "en") == "Buy milk and bread.")
+    }
+
+    @Test func conjunctionMustBeAWholeWord() {
+        let raw = "Lo dejo así. Yo lo reviso. Origen claro."
+        #expect(TextCleanup.mergeBrokenSentences(raw, language: "es") == raw)
     }
 
     @Test func leavesRealSentenceEndsAlone() {

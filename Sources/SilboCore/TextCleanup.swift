@@ -46,18 +46,33 @@ public enum TextCleanup {
         "pl": ["i", "lub", "ale", "że", "bo", "w", "we", "z", "ze", "na", "do", "od", "dla", "przez"],
     ]
 
+    /// Conjunctions that, right after a period the recognizer put at a pause, continue the sentence
+    /// ("en el local. Y se le explicará"). Only the ones that rarely open a written sentence.
+    private static let neverFirst: [String: Set<String>] = [
+        "es": ["y", "e", "o", "u", "ni", "que"],
+        "en": ["and", "or"],
+        "fr": ["et", "ou"],
+        "it": ["e", "o", "che"],
+        "de": ["und", "oder"],
+        "nl": ["en", "of"],
+        "pl": ["i", "lub"],
+    ]
+
     /// Joins sentences the recognizer cut with a period because the speaker paused to think:
     /// "mira las. Los tamaños" → "mira las los tamaños". Only when what comes before the period is a
-    /// word that cannot end a sentence.
+    /// word that cannot end a sentence, or what comes after is a conjunction that continues it.
     public static func mergeBrokenSentences(_ text: String, language: String) -> String {
-        guard let words = neverLast[language] else { return text }
-        let pattern = "(?<![\\p{L}\\p{N}])([\\p{L}]+)\\.\\s+([\\p{Lu}])"
+        guard let last = neverLast[language] else { return text }
+        let first = neverFirst[language] ?? []
+        let pattern = "(?<![\\p{L}\\p{N}])([\\p{L}]+)\\.\\s+(([\\p{Lu}])\\p{L}*)(?![\\p{L}\\p{N}])"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
         var s = text
         // Back to front so ranges stay valid when replacing.
         for m in regex.matches(in: s, range: NSRange(s.startIndex..., in: s)).reversed() {
-            guard let wordRange = Range(m.range(at: 1), in: s), let nextRange = Range(m.range(at: 2), in: s),
-                  words.contains(s[wordRange].lowercased()) else { continue }
+            guard let wordRange = Range(m.range(at: 1), in: s), let nextWord = Range(m.range(at: 2), in: s),
+                  let nextRange = Range(m.range(at: 3), in: s),
+                  last.contains(s[wordRange].lowercased()) || first.contains(s[nextWord].lowercased())
+            else { continue }
             let next = String(s[nextRange])
             // "I" in English is always capitalized.
             let lowered = language == "en" && s[nextRange.lowerBound...].hasPrefix("I ") ? next : next.lowercased()
