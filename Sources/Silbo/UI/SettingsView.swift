@@ -169,9 +169,12 @@ private struct DictationPane: View {
                     .fixedSize()
                 }
             } footer: {
-                Text(L("Cleanup runs on your Mac too. With AI uses Apple Intelligence's on-device model and falls back to Basic if it isn't available."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Cleanup runs on your Mac too. With AI uses Apple Intelligence's on-device model and falls back to Basic if it isn't available."))
+                    if let reason = CleanupMode.aiUnavailableReason { Text(reason) }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
 
             Section {

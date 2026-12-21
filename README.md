@@ -47,10 +47,10 @@ memory while you actually use it.
   SpeechTranscriber (Spanish, English, French…) currently ignores it.
 - **Recent dictations**: the last 20 are a click away in the menu, in case a paste didn't land. They
   live in memory only and are gone when Silbo quits.
-- **Optional cleanup**: *Basic* removes filler words (eh, um…) and accidental repeats instantly. *With AI*
+- **Cleanup**: *Basic* removes filler words (eh, um…) and accidental repeats instantly. *With AI*
   also drops self-corrections ("on Tuesday, no, Wednesday" → "on Wednesday") and fixes punctuation with
   Apple Intelligence's on-device model (Foundation Models, macOS 26+). If that model isn't available it
-  falls back to Basic. Off by default.
+  falls back to Basic. With AI is the default; it can be set to Basic or Off.
 - **Hold or toggle**: hold the shortcut while you talk, or press once to start and again to stop. `esc` cancels.
   Dictations can last up to 15 minutes.
 - **Live feedback**: a floating pill with sound bars that move as you speak.

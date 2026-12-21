@@ -23,10 +23,10 @@ enum Settings {
         IPC.post(.settingsChanged)
     }
 
-    /// Text cleanup before pasting (off by default).
+    /// Text cleanup before pasting. AI by default; Basic while AI can't run here (see `CleanupMode.isAvailable`).
     static var cleanup: CleanupMode {
         get {
-            let c = CleanupMode(rawValue: UserDefaults.standard.string(forKey: "cleanup") ?? "") ?? .off
+            let c = CleanupMode(rawValue: UserDefaults.standard.string(forKey: "cleanup") ?? "") ?? .ai
             return c.isAvailable ? c : .basic
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "cleanup"); notifyChanged() }
