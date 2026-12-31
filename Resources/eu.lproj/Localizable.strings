@@ -30,7 +30,7 @@
 "With AI" = "IArekin";
 "Stopped at the %d-minute limit" = "%d minutuko mugan gelditua";
 "%d:%02d left" = "%d:%02d falta dira";
-"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Ahots-motorra martxan mantentzen du diktaketen artean, berriro abiarazi behar ez dezan. 6 MB inguru memoria gehiago erabiltzen ditu Appleren ereduarekin, eta 40 MB Whistlerekin.";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle, 60–100 MB with TinyASR." = "Ahots-motorra martxan mantentzen du diktaketen artean, berriro abiarazi behar ez dezan. 6 MB inguru memoria gehiago erabiltzen ditu Appleren ereduarekin, eta 40 MB Whistlerekin, eta 60–100 MB TinyASRekin.";
 "Reading…" = "Irakurtzen…";
 "esc to stop" = "esc gelditzeko";
 "Stop Reading" = "Gelditu irakurketa";
@@ -98,9 +98,9 @@
 "Memory in use right now" = "Orain erabiltzen ari den memoria";
 "Microphone" = "Mikrofonoa";
 "Minimize" = "Minimizatu";
-"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there." = "Izenak, markak eta jargoia. Whistlek eta Applek bere diktaketa-ereduarekin transkribatzen dituen hizkuntzek erabiltzen dituzte; Appleren eredu berriak (gaztelania, ingelesa, frantsesa…) alde batera uzten ditu oraingoz, beraz erabili ordezkapenak horietan.";
+"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there. TinyASR ignores them too." = "Izenak, markak eta jargoia. Whistlek eta Applek bere diktaketa-ereduarekin transkribatzen dituen hizkuntzek erabiltzen dituzte; Appleren eredu berriak (gaztelania, ingelesa, frantsesa…) alde batera uzten ditu oraingoz, beraz erabili ordezkapenak horietan. TinyASRek ere alde batera uzten ditu.";
 "Needed to paste the text where you type. Until then it's left on the clipboard." = "Testua idazten ari zaren lekuan itsasteko behar da. Ordura arte arbelean geratzen da.";
-"Once a day. It's the only time Silbo connects to the internet." = "Egunean behin. Silbo interneten konektatzen den une bakarra da.";
+"Once a day. Apart from downloading models, it's the only time Silbo connects to the internet." = "Egunean behin. Ereduak deskargatzeaz gain, Silbo internetera konektatzen den une bakarra da.";
 "Open Silbo when your Mac starts" = "Ireki Silbo Mac-a abiatzean";
 "Paste" = "Itsatsi";
 "Paste into apps" = "Itsatsi aplikazioetan";
@@ -157,3 +157,9 @@
 "With AI needs Apple Intelligence, which is turned off in System Settings." = "«IArekin» aukerak Apple Intelligence behar du, eta Sistemaren Ezarpenetan desaktibatuta dago.";
 "With AI will be available once Apple Intelligence finishes downloading." = "«IArekin» erabilgarri egongo da Apple Intelligence deskargatzen amaitzen duenean.";
 "Apple Intelligence isn't available on this Mac." = "Apple Intelligence ez dago erabilgarri Mac honetan.";
+"TinyASR is ready" = "TinyASR prest dago";
+"Couldn't download TinyASR" = "Ezin izan da TinyASR deskargatu";
+"Downloading TinyASR…" = "TinyASR deskargatzen…";
+"Try Again" = "Saiatu berriro";
+"%d languages. Downloads 30–40 MB for each group of languages." = "%d hizkuntza. 30–40 MB deskargatzen ditu hizkuntza-talde bakoitzeko.";
+"Silbo uses TinyASR. It downloads 30–40 MB for each group of languages." = "Silbok TinyASR erabiltzen du. 30–40 MB deskargatzen ditu hizkuntza-talde bakoitzeko.";

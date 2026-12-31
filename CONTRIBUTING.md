@@ -39,7 +39,7 @@ Development" certificate in the keychain) so macOS keeps the Accessibility permi
 | `Sources/Silbo` | Menu bar app (AppKit): hotkey, recorder, overlay, paster, updates |
 | `Sources/Silbo/UI` | Settings and onboarding (SwiftUI), shown by the short-lived UI process |
 | `Sources/SilboCore` | Pure logic with no AppKit: text cleanup, segmentation at pauses, vocabulary and replacements, history. Covered by tests. |
-| `Sources/silbo-engine` | Helper process: Whistle or Apple's SpeechAnalyzer, plus AI cleanup. Wire protocol at the top of `main.swift`. |
+| `Sources/silbo-engine` | Helper process: Whistle, TinyASR or Apple's SpeechAnalyzer, plus AI cleanup. Wire protocol at the top of `main.swift`. |
 | `Tests/SilboCoreTests` | Swift Testing suites |
 
 If you add logic that can be tested without a microphone or a window, put it in `SilboCore` and add tests.

@@ -91,8 +91,7 @@ struct OnboardingView: View {
 
     private var modelStep: some View {
         StepLayout(title: L("Choose your language"),
-                   subtitle: model.model == .apple ? L("Silbo uses Apple's speech model. It downloads once per language and is shared with macOS dictation.")
-                                                   : L("Silbo uses Whistle, a 17 MB model that comes built in.")) {
+                   subtitle: modelNote) {
             VStack(spacing: 0) {
                 SettingRow(icon: "globe", title: L("Language")) {
                     Picker("", selection: $model.language) {
@@ -129,6 +128,14 @@ struct OnboardingView: View {
         }
         .onAppear { preparer.prepare(language: model.language) }
         .onChange(of: model.language) { _, lang in preparer.prepare(language: lang) }
+    }
+
+    private var modelNote: String {
+        switch model.model {
+        case .apple: L("Silbo uses Apple's speech model. It downloads once per language and is shared with macOS dictation.")
+        case .whistle: L("Silbo uses Whistle, a 17 MB model that comes built in.")
+        case .tinyasr: L("Silbo uses TinyASR. It downloads 30–40 MB for each group of languages.")
+        }
     }
 
     private var ready: some View {
@@ -281,6 +288,11 @@ final class ModelPreparer: ObservableObject {
         let engine = self.engine ?? Engine()
         self.engine = engine
         DispatchQueue.global(qos: .userInitiated).async {
+            // TinyASR: the menu bar app is downloading the model.
+            let deadline = Date().addingTimeInterval(180)
+            while Settings.model == .tinyasr, !TinyASRStore.isInstalled(for: language), Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             engine.beginDictation()
             let text = engine.transcribeNow([Float](repeating: 0, count: 16000), language: language)
             engine.endFile()

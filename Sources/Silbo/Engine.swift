@@ -1,8 +1,8 @@
 import SilboCore
 import Foundation
 
-/// Client for the `silbo-engine` helper process (where Whistle lives or, in `--apple` mode, the bridge to
-/// Apple's SpeechTranscriber).
+/// Client for the `silbo-engine` helper process (where Whistle or TinyASR live or, in `--apple` mode, the
+/// bridge to Apple's SpeechTranscriber).
 ///
 /// The engine starts when dictation begins and shuts down after `idleMinutes` of inactivity: when the
 /// process dies, macOS reclaims all its memory. With `idleMinutes == 0` (Settings > keep the model
@@ -23,9 +23,17 @@ final class Engine {
     static var languages: [(code: String, name: String)] { languages(for: Settings.model) }
 
     static func languages(for model: Model) -> [(code: String, name: String)] {
-        (model == .apple ? appleCodes : whistleCodes)
+        codes(for: model)
             .map { (code: $0, name: name(of: $0)) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private static func codes(for model: Model) -> [String] {
+        switch model {
+        case .apple: appleCodes
+        case .whistle: whistleCodes
+        case .tinyasr: TinyASR.languages
+        }
     }
 
     static func name(of code: String) -> String {
@@ -35,11 +43,12 @@ final class Engine {
 
     /// Transcription engines. Apple requires macOS 26 (SpeechAnalyzer).
     enum Model: String, CaseIterable {
-        case whistle, apple
+        case whistle, tinyasr, apple
 
         var name: String {
             switch self {
             case .whistle: "Whistle (Cactus)"
+            case .tinyasr: "TinyASR (Telegram)"
             case .apple: "Apple (SpeechTranscriber)"
             }
         }
@@ -61,6 +70,7 @@ final class Engine {
     private var lastActivity = Date()
     private var process: Process?
     private var processModel: Model?              // engine `process` was started with
+    private var processPack: TinyASR.Pack?       // TinyASR: languages `process` was started with
     private var processVocabulary: [String] = []  // custom vocabulary `process` was started with
     private var toChild: FileHandle?
     private var fromChild: FileHandle?
@@ -236,10 +246,16 @@ final class Engine {
 
     // MARK: Process (`queue` only)
 
-    private func ensureRunning() -> Bool {
+    /// `language`: the one about to be transcribed. TinyASR has a model per group of languages, so another
+    /// language may need the engine restarted; without one, whatever is running is fine.
+    private func ensureRunning(_ language: String? = nil) -> Bool {
         let wanted = dictationModel ?? Settings.model
+        var pack: TinyASR.Pack?
+        if wanted == .tinyasr {
+            pack = language.map { TinyASR.pack(for: $0) } ?? processPack ?? TinyASR.pack(for: Settings.language)
+        }
         let vocabulary = dictationVocabulary ?? Settings.vocabulary
-        if let p = process, p.isRunning, processModel == wanted, processVocabulary == vocabulary { return true }
+        if let p = process, p.isRunning, processModel == wanted, processPack == pack, processVocabulary == vocabulary { return true }
         stopProcess()
 
         let dir = Bundle.main.executableURL?.deletingLastPathComponent()
@@ -258,8 +274,15 @@ final class Engine {
                 Log.engine.fault("Model not found at \(model.path, privacy: .public)"); return false
             }
             arguments = [model.path]
+        case .tinyasr:
+            guard let pack else { Log.engine.fault("TinyASR doesn't have this language"); return false }
+            let files = [pack.file, TinyASR.vad].map { TinyASRStore.url($0).path }
+            guard files.allSatisfy(FileManager.default.fileExists) else {
+                Log.engine.error("TinyASR model \(pack.file.name, privacy: .public) not downloaded"); return false
+            }
+            arguments = ["--tinyasr"] + files
         }
-        // Words to favour, one per line (both engines take them as a newline-separated list).
+        // Words to favour, one per line (TinyASR ignores them).
         if !vocabulary.isEmpty { arguments += ["--vocabulary", vocabulary.joined(separator: "\n")] }
 
         let p = Process()
@@ -286,6 +309,7 @@ final class Engine {
         Log.engine.info("Engine started (\(wanted.rawValue, privacy: .public), pid \(p.processIdentifier, privacy: .public))")
         process = p
         processModel = wanted
+        processPack = pack
         processVocabulary = vocabulary
         toChild = inPipe.fileHandleForWriting
         fromChild = outPipe.fileHandleForReading
@@ -299,6 +323,7 @@ final class Engine {
         if p.isRunning { p.terminate() }
         process = nil
         processModel = nil
+        processPack = nil
         toChild = nil
         fromChild = nil
         lock.withLock { _pid = 0 }
@@ -344,7 +369,7 @@ final class Engine {
     }
 
     private func request(_ pcm: [Float], _ language: String) -> String? {
-        guard ensureRunning(), let w = toChild, let r = fromChild else { return nil }
+        guard ensureRunning(language), let w = toChild, let r = fromChild else { return nil }
         do { try w.write(contentsOf: Self.audioMessage(pcm, language)) } catch {
             Log.engine.error("Could not send audio to the engine: \(error.localizedDescription, privacy: .public)"); stopProcess(); return nil
         }

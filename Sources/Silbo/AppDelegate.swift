@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let historyItem = NSMenuItem()
     private let historyMenu = NSMenu()
     private let updater = Updater()
+    private let downloader = TinyASRDownloader()
     private let languageMenu = NSMenu()
     private let modelMenu = NSMenu()
     private var activeModel = Settings.model
@@ -62,7 +63,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         IPC.observe(.shortcutRecordingEnded) { [weak self] in self?.registerHotKey() }
         IPC.observe(.checkForUpdates) { [weak self] in self?.updater.checkForUpdates(nil) }
         IPC.observe(.quitSilbo) { NSApp.terminate(nil) }
-        if Settings.keepModelLoaded { engine.warmUp() }
+        IPC.observe(.downloadModel) { [weak self] in self?.prepareModel() }
+        downloader.onEnd = { [weak self] ok in
+            guard let self else { return }
+            if ok {
+                self.flash(L("TinyASR is ready"))
+                self.prepareModel()
+            } else {
+                self.flash(L("Couldn't download TinyASR"))
+                IPC.post(.modelDownloadFailed)
+            }
+        }
+        prepareModel()
         speaker.onFinish = { [weak self] in self?.stopReading() }
         if !Settings.onboarded { UIProcess.open(.onboarding) }
         watchForAccessibility()
@@ -73,10 +85,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             activeModel = Settings.model
             engine.shutdown()   // the next dictation starts the new engine
         }
-        if Settings.keepModelLoaded { engine.warmUp() } else { engine.scheduleIdle() }
+        prepareModel()
+        if !Settings.keepModelLoaded { engine.scheduleIdle() }
         if hotKey != nil, hotKey?.shortcut != Settings.shortcut || readHotKey?.shortcut != Settings.readShortcut {
             registerHotKey()
         }
+    }
+
+    /// Downloads the TinyASR model of the chosen language if it's missing (and drops a download no longer
+    /// wanted); otherwise, loads the model if it has to stay loaded.
+    private func prepareModel() {
+        if Settings.model == .tinyasr, !TinyASRStore.isInstalled(for: language) {
+            downloader.start(language)
+        } else {
+            if Settings.model != .tinyasr { downloader.cancel() }
+            if Settings.keepModelLoaded { engine.warmUp() }
+        }
+    }
+
+    /// false, saying so, while the TinyASR model for `language` isn't here yet (its download starts if needed).
+    private func modelIsReady(for language: String) -> Bool {
+        guard Settings.model == .tinyasr, !TinyASRStore.isInstalled(for: language) else { return true }
+        downloader.start(language)
+        flash(downloadStatus(language))
+        return false
+    }
+
+    private func downloadStatus(_ language: String) -> String {
+        L("Downloading TinyASR…") + " " + String(format: L("%d%%"), Int(TinyASRStore.progress(for: language) * 100))
     }
 
     /// Shortcuts with fn need Accessibility (see HotKey). Until it's granted, look every couple of seconds
@@ -121,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        downloader.cancel()
         engine.shutdown()
         UIProcess.closeAll()
     }
@@ -199,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           Settings.shortcut.display)
         stateItem.title = recorder.isRecording ? L("Listening…") : (busy ? L("Transcribing…") : hint)
         if fileJob != nil { stateItem.title = L("Transcribing file…") + " " + String(format: L("%d%%"), filePercent) }
+        if let l = downloader.language { stateItem.title = downloadStatus(l) }
         toggleItem.isHidden = fileJob != nil
         fileItem.title = fileJob != nil ? L("Cancel File Transcription") : L("Transcribe Audio File…")
         fileItem.isHidden = recorder.isRecording || busy
@@ -277,6 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func begin() {
         guard !recorder.isRecording, !busy else { return }
         guard fileJob == nil else { flash(L("Wait for the file transcription to finish")); return }
+        guard modelIsReady(for: language) else { return }
         stopReading()
         Recorder.requestAccess { [weak self] ok in
             guard let self else { return }
@@ -435,6 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func transcribeFile(_ url: URL, language: String) {
         guard !recorder.isRecording, !busy else { return }
         guard fileJob == nil else { flash(L("Already transcribing a file")); return }
+        guard modelIsReady(for: language) else { return }
         Log.dictation.info("Transcribing a file (\(url.pathExtension, privacy: .public), \(language, privacy: .public))")
         let job = FileTranscriber(engine: engine)
         fileJob = job

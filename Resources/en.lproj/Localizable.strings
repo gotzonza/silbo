@@ -30,7 +30,7 @@
 "With AI" = "With AI";
 "Stopped at the %d-minute limit" = "Stopped at the %d-minute limit";
 "%d:%02d left" = "%d:%02d left";
-"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle.";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle, 60–100 MB with TinyASR." = "Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle, 60–100 MB with TinyASR.";
 "Reading…" = "Reading…";
 "esc to stop" = "esc to stop";
 "Stop Reading" = "Stop Reading";
@@ -98,9 +98,9 @@
 "Memory in use right now" = "Memory in use right now";
 "Microphone" = "Microphone";
 "Minimize" = "Minimize";
-"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there." = "Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there.";
+"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there. TinyASR ignores them too." = "Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there. TinyASR ignores them too.";
 "Needed to paste the text where you type. Until then it's left on the clipboard." = "Needed to paste the text where you type. Until then it's left on the clipboard.";
-"Once a day. It's the only time Silbo connects to the internet." = "Once a day. It's the only time Silbo connects to the internet.";
+"Once a day. Apart from downloading models, it's the only time Silbo connects to the internet." = "Once a day. Apart from downloading models, it's the only time Silbo connects to the internet.";
 "Open Silbo when your Mac starts" = "Open Silbo when your Mac starts";
 "Paste" = "Paste";
 "Paste into apps" = "Paste into apps";
@@ -157,3 +157,9 @@
 "With AI needs Apple Intelligence, which is turned off in System Settings." = "With AI needs Apple Intelligence, which is turned off in System Settings.";
 "With AI will be available once Apple Intelligence finishes downloading." = "With AI will be available once Apple Intelligence finishes downloading.";
 "Apple Intelligence isn't available on this Mac." = "Apple Intelligence isn't available on this Mac.";
+"TinyASR is ready" = "TinyASR is ready";
+"Couldn't download TinyASR" = "Couldn't download TinyASR";
+"Downloading TinyASR…" = "Downloading TinyASR…";
+"Try Again" = "Try Again";
+"%d languages. Downloads 30–40 MB for each group of languages." = "%d languages. Downloads 30–40 MB for each group of languages.";
+"Silbo uses TinyASR. It downloads 30–40 MB for each group of languages." = "Silbo uses TinyASR. It downloads 30–40 MB for each group of languages.";

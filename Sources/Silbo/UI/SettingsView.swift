@@ -125,8 +125,7 @@ private struct GeneralPane: View {
                     .fixedSize()
                 }
                 SettingRow(icon: "waveform.badge.mic", title: L("Speech model"),
-                           subtitle: model.model == .apple ? L("Downloads once per language, shared with macOS dictation.")
-                                                           : L("17 MB, built in. Spanish, English, German, French, Italian, Dutch and Polish.")) {
+                           subtitle: modelNote) {
                     Picker("", selection: $model.model) {
                         ForEach(Engine.Model.allCases, id: \.self) { m in
                             Text(m.name).tag(m).disabled(!m.isAvailable)
@@ -135,6 +134,7 @@ private struct GeneralPane: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                if model.model == .tinyasr { TinyASRDownloadRow(language: model.language) }
             }
 
             Section {
@@ -142,12 +142,65 @@ private struct GeneralPane: View {
                     Toggle("", isOn: $model.launchAtLogin).labelsHidden().toggleStyle(.switch)
                 }
                 SettingRow(icon: "arrow.triangle.2.circlepath", title: L("Check for updates automatically"),
-                           subtitle: L("Once a day. It's the only time Silbo connects to the internet.")) {
+                           subtitle: L("Once a day. Apart from downloading models, it's the only time Silbo connects to the internet.")) {
                     Toggle("", isOn: $model.checkForUpdates).labelsHidden().toggleStyle(.switch)
                 }
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var modelNote: String {
+        switch model.model {
+        case .apple: L("Downloads once per language, shared with macOS dictation.")
+        case .whistle: L("17 MB, built in. Spanish, English, German, French, Italian, Dutch and Polish.")
+        case .tinyasr: String(format: L("%d languages. Downloads 30–40 MB for each group of languages."), model.languages.count)
+        }
+    }
+}
+
+/// State of the TinyASR model for the chosen language, while it isn't downloaded. The menu bar app does the
+/// download (as soon as the model or the language is picked); this only watches the files.
+private struct TinyASRDownloadRow: View {
+    let language: String
+    @State private var installed = true
+    @State private var progress = 0.0
+    @State private var failed = false
+    @State private var failure: NSObjectProtocol?
+    private let tick = Timer.publish(every: 0.3, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Group {
+            if !installed {
+                HStack(spacing: 10) {
+                    if failed {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text(L("Couldn't download TinyASR"))
+                        Spacer()
+                        Button(L("Try Again")) { failed = false; IPC.post(.downloadModel) }.controlSize(.small)
+                    } else {
+                        Text(L("Downloading TinyASR…"))
+                        ProgressView(value: progress)
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            } else {
+                EmptyView()
+            }
+        }
+        .onAppear {
+            refresh()
+            failure = IPC.observe(.modelDownloadFailed) { failed = true }
+        }
+        .onDisappear { failure.map(DistributedNotificationCenter.default().removeObserver) }
+        .onChange(of: language) { _, _ in failed = false; refresh() }
+        .onReceive(tick) { _ in refresh() }
+    }
+
+    private func refresh() {
+        installed = TinyASRStore.isInstalled(for: language)
+        if !installed { progress = TinyASRStore.progress(for: language) }
     }
 }
 
@@ -183,7 +236,7 @@ private struct DictationPane: View {
                     Toggle("", isOn: $model.insertDirectly).labelsHidden().toggleStyle(.switch)
                 }
                 SettingRow(icon: "memorychip", title: L("Keep the model always loaded"),
-                           subtitle: L("Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle.")) {
+                           subtitle: L("Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle, 60–100 MB with TinyASR.")) {
                     Toggle("", isOn: $model.keepModelLoaded).labelsHidden().toggleStyle(.switch)
                 }
             }
@@ -222,7 +275,7 @@ private struct VocabularyPane: View {
             } header: {
                 Text(L("Words to recognize"))
             } footer: {
-                Text(L("Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there."))
+                Text(L("Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there. TinyASR ignores them too."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

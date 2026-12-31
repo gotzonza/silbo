@@ -3,11 +3,12 @@ import Foundation
 import Speech
 
 // Silbo helper process: transcribes whatever arrives on stdin with Whistle or, if started with
-// `--apple`, with Apple's SpeechTranscriber (macOS 26+).
+// `--apple`, with Apple's SpeechTranscriber (macOS 26+) or, with `--tinyasr`, with TinyASR.
 //
-// Usage: silbo-engine <model.cact> | silbo-engine --apple   [--vocabulary "<word>\n<word>…"]
+// Usage: silbo-engine <model.cact> | silbo-engine --apple | silbo-engine --tinyasr <model.tzf> <vad.onnx>
+//        [--vocabulary "<word>\n<word>…"]
 //
-// --vocabulary: names and jargon to favour, one per line (custom vocabulary from Settings).
+// --vocabulary: names and jargon to favour, one per line (custom vocabulary from Settings). TinyASR ignores them.
 //
 // Request : u32 language_length | language (UTF-8) | u32 n_samples | n × Float32 (16 kHz mono)
 // Response: u32 length | JSON with "text"   (length 0 = error)
@@ -56,7 +57,13 @@ let vocabulary: [String] = {
 // Cactus takes the keywords as one newline-separated C string (nil = none).
 let keywords: [CChar]? = vocabulary.isEmpty ? nil : Array(vocabulary.joined(separator: "\n").utf8CString)
 
-if useApple {
+var tinyASR: TinyASREngine?
+
+if CommandLine.arguments[1] == "--tinyasr" {
+    guard CommandLine.arguments.count > 3 else { exit(2) }
+    tinyASR = TinyASREngine(model: CommandLine.arguments[2], vad: CommandLine.arguments[3])
+    guard tinyASR != nil else { exit(3) }
+} else if useApple {
     guard #available(macOS 26, *), SpeechTranscriber.isAvailable else { exit(3) }
 } else {
     guard let model = try? Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]), options: .alwaysMapped)
@@ -91,6 +98,13 @@ while let langLen = readU32() {
     if useApple, #available(macOS 26, *) {
         let code = String(decoding: lang.prefix(langLen), as: UTF8.self)
         let text = AppleEngine.transcribe(pcm, language: code, vocabulary: vocabulary)
+        let json = text.flatMap { try? JSONSerialization.data(withJSONObject: ["text": $0]) }
+        reply(json.map { Array($0) } ?? [])
+        continue
+    }
+
+    if let tinyASR {
+        let text = tinyASR.transcribe(pcm, language: String(decoding: lang.prefix(langLen), as: UTF8.self))
         let json = text.flatMap { try? JSONSerialization.data(withJSONObject: ["text": $0]) }
         reply(json.map { Array($0) } ?? [])
         continue
