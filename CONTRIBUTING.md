@@ -8,7 +8,7 @@ Silbo's whole point is to stay small and private. Changes are easiest to accept 
 
 - **Nothing leaves the Mac.** No network calls besides the update check (Sparkle) and the one-time model
   downloads. No analytics, no accounts.
-- **~15 MB idle.** The menu bar app must not link a speech or language model runtime. Anything heavy
+- **Tiny while idle** (16 MB at launch). The menu bar app must not link a speech or language model runtime. Anything heavy
   belongs in `silbo-engine`, which only runs while you dictate. Check *Memory* in the menu before and
   after your change.
 - **SwiftUI only in the UI process.** Settings and onboarding run in a separate, short-lived process
@@ -40,7 +40,19 @@ Development" certificate in the keychain) so macOS keeps the Accessibility permi
 | `Sources/Silbo/UI` | Settings and onboarding (SwiftUI), shown by the short-lived UI process |
 | `Sources/SilboCore` | Pure logic with no AppKit: text cleanup, segmentation at pauses, vocabulary and replacements, history. Covered by tests. |
 | `Sources/silbo-engine` | Helper process: Whistle, TinyASR or Apple's SpeechAnalyzer, plus AI cleanup. Wire protocol at the top of `main.swift`. |
+| `Sources/silbo-probe` | CLI to measure memory and transcribe a WAV file |
+| `Sources/CCactus`, `vendor/cactus` | C bridge to Cactus, its header and license; `scripts/fetch-cactus.sh` downloads `libcactus.a` |
+| `Sources/CTinyASR`, `vendor/tinyasr` | C header of TinyASR, `libtinyasr.a` and its license; `scripts/build-tinyasr.sh` rebuilds it from source (needs Rust) |
 | `Tests/SilboCoreTests` | Swift Testing suites |
+| `Casks/silbo.rb` | Homebrew cask (this repo is also a tap) |
+| `install.sh`, `scripts/` | One-step install, app bundle build, release and icon generator |
+
+To try Whistle without the app:
+
+```sh
+./scripts/fetch-cactus.sh && swift build -c release
+.build/release/silbo-probe models/whistle.cact audio.wav es
+```
 
 If you add logic that can be tested without a microphone or a window, put it in `SilboCore` and add tests.
 
@@ -52,6 +64,12 @@ If you add logic that can be tested without a microphone or a window, put it in 
   (an English copy is fine if you don't speak the language, a maintainer will translate it).
 - Make sure `swift build` and `swift test` pass. CI runs both on every PR.
 - Describe how you tested it: model, language, and the apps you pasted into.
+
+## Releases
+
+Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, run `./scripts/release.sh`
+(Developer ID signing, notarization, DMG, Sparkle appcast and GitHub release) and commit the updated
+`Casks/silbo.rb`. The script header lists the one-time setup.
 
 ## Reporting bugs
 

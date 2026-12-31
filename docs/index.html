@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Silbo — Private dictation for macOS</title>
-<meta name="description" content="Hold a shortcut, speak, release. Silbo transcribes on your Mac and pastes the text wherever your cursor is. About 15 MB of memory while idle. Free and open source.">
+<meta name="description" content="Hold a shortcut, speak, release. Silbo transcribes on your Mac and pastes the text wherever your cursor is. Three speech models, up to 78 languages, under 30 MB of memory while it waits. Free and open source.">
 <meta name="theme-color" content="#0b0a10">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Silbo — Private dictation for macOS">
-<meta property="og:description" content="Hold a shortcut, speak, release. On-device transcription that uses about 15 MB while idle.">
+<meta property="og:description" content="Hold a shortcut, speak, release. On-device transcription in up to 78 languages, under 30 MB while it waits.">
 <meta property="og:image" content="https://gotzonza.github.io/silbo/icon.png">
 <meta property="og:url" content="https://gotzonza.github.io/silbo/">
 <meta name="twitter:card" content="summary">
@@ -285,7 +285,7 @@
     <img class="hero-icon" src="icon.png" alt="Silbo icon">
     <div class="eyebrow"><span class="dot"></span>Free and open source · for Apple Silicon Macs</div>
     <h1>Speak. It types.<br><span class="grad-text">Nothing leaves your Mac.</span></h1>
-    <p class="lede">Hold a shortcut, talk, let go. Silbo transcribes on your Mac and pastes the text wherever your cursor is. While it waits, it uses <b>about 15&nbsp;MB of memory</b>.</p>
+    <p class="lede">Hold a shortcut, talk, let go. Silbo transcribes on your Mac and pastes the text wherever your cursor is. While it waits, it uses <b>less than 30&nbsp;MB of memory</b>.</p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/gotzonza/silbo/releases/latest">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
@@ -305,9 +305,9 @@
     </div>
 
     <div class="stats reveal">
-      <div class="stat"><div class="n">15<small>MB</small></div><div class="l">memory while idle</div></div>
-      <div class="stat"><div class="n">0.3<small>s</small></div><div class="l">to transcribe 7 s of speech</div></div>
-      <div class="stat"><div class="n">44</div><div class="l">languages with Apple's model</div></div>
+      <div class="stat"><div class="n">16<small>MB</small></div><div class="l">memory when it opens</div></div>
+      <div class="stat"><div class="n">0.1<small>s</small></div><div class="l">to transcribe 12 s with TinyASR</div></div>
+      <div class="stat"><div class="n">78</div><div class="l">languages with TinyASR, 44 with Apple's model</div></div>
       <div class="stat"><div class="n">0</div><div class="l">bytes of audio sent anywhere</div></div>
     </div>
   </div>
@@ -349,15 +349,15 @@
       <div class="chart-head">
         <b>Memory footprint</b>
         <div class="toggle" role="group" aria-label="Measurement">
-          <button aria-pressed="true" data-mode="idle">Idle</button>
+          <button aria-pressed="true" data-mode="idle">Just opened</button>
           <button aria-pressed="false" data-mode="peak">While dictating</button>
         </div>
       </div>
-      <div class="row me"><span class="name">Silbo</span><div class="track"><div class="fill" data-idle="15" data-peak="30"></div></div><span class="val">15 MB</span></div>
+      <div class="row me"><span class="name">Silbo</span><div class="track"><div class="fill" data-idle="16" data-peak="88"></div></div><span class="val">16 MB</span></div>
       <div class="row"><span class="name">VoiceInk</span><div class="track"><div class="fill" data-idle="90" data-peak="724"></div></div><span class="val">90 MB</span></div>
       <div class="row"><span class="name">Handy</span><div class="track"><div class="fill" data-idle="144" data-peak="422"></div></div><span class="val">144 MB</span></div>
       <div class="row"><span class="name">Hex</span><div class="track"><div class="fill" data-idle="175" data-peak="346"></div></div><span class="val">175 MB</span></div>
-      <p class="chart-note">M3 Pro, macOS 27.2, same 10-second sentence, each app with the local model it offered during setup. Memory as Activity Monitor reports it, summed across each app's processes. Some of these apps ship larger models; they're all good apps.</p>
+      <p class="chart-note">M3 Pro, macOS 27.2, 10 seconds of Spanish. Silbo with Apple's model (73 MB with Whistle, 119 MB with TinyASR), adding up the peak of each part; the others with the local model they offered during setup. Memory as Activity Monitor reports it, summed across each app's processes, without the Neural Engine. After use, Silbo waits at about 27 MB. Some of these apps ship larger models; they're all good apps.</p>
     </div>
   </div>
 </section>
@@ -384,7 +384,7 @@
       </div>
       <div class="feat reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg></div>
-        <h3>44 languages</h3>
+        <h3>Up to 78 languages</h3>
         <p>Spanish, English, Catalan, Japanese, Chinese, Arabic, Hindi, Thai and many more, with accents and punctuation.</p>
       </div>
       <div class="feat reveal">
@@ -422,7 +422,7 @@
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Transcribed locally.</b> Audio is never uploaded or saved to disk.</span></li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>No text in the logs.</b> Only timings and errors, never what you said.</span></li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>History in memory only.</b> Recent dictations disappear when Silbo quits.</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>One network request.</b> A daily update check, which you can switch off.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Almost no network.</b> Model downloads and a daily update check, which you can switch off.</span></li>
       </ul>
     </div>
   </div>
