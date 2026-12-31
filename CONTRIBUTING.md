@@ -11,6 +11,8 @@ Silbo's whole point is to stay small and private. Changes are easiest to accept 
 - **Tiny while idle** (16 MB at launch). The menu bar app must not link a speech or language model runtime. Anything heavy
   belongs in `silbo-engine`, which only runs while you dictate. Check *Memory* in the menu before and
   after your change.
+- **Recorded audio goes in `Audio`, not `[Float]`.** `malloc` holds on to the large blocks it frees, so with arrays
+  the app stayed up to 30 MB bigger after long dictations. `Audio` gives its pages back at once.
 - **SwiftUI only in the UI process.** Settings and onboarding run in a separate, short-lived process
   (the same executable started with `--ui`, see `UIProcess.swift`) because SwiftUI keeps ~20 MB after its
   window closes. The menu bar app itself stays AppKit.

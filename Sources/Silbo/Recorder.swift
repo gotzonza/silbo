@@ -1,11 +1,12 @@
 import AVFoundation
+import SilboCore
 
 /// Microphone capture at 16 kHz mono Float32. The AVAudioEngine only exists while recording.
 final class Recorder {
     private var engine: AVAudioEngine?
     /// Audio not yet delivered by `onChunk` and, while the recording lasts <= `keepAllSeconds`, also what was
     /// already delivered (so the whole recording can be transcribed if a segment fails). Guarded by `lock`.
-    private var samples: [Float] = []
+    private var samples: Audio = []
     private var total = 0         // total samples recorded (guarded by `lock`)
     private var trimmed = false   // delivered audio has already been discarded (guarded by `lock`)
     /// Up to this duration the whole recording is kept; beyond it, only what is still undelivered.
@@ -25,7 +26,7 @@ final class Recorder {
     var onLevel: ((Float) -> Void)?
     /// New audio chunks (>= `chunkSeconds`) while recording, on the main thread, to transcribe
     /// on the fly. `stop()` separately returns whatever has not been delivered yet.
-    var onChunk: (([Float]) -> Void)?
+    var onChunk: ((Audio) -> Void)?
     static let chunkSeconds = 1
     private var delivered = 0   // samples already delivered by `onChunk` (guarded by `lock`)
     private var chunkTimer: Timer?
@@ -56,7 +57,7 @@ final class Recorder {
         else { throw NSError(domain: "silbo", code: 1) }
 
         lock.lock()
-        samples.removeAll(keepingCapacity: false); delivered = 0; total = 0; trimmed = false; session += 1
+        samples = []; delivered = 0; total = 0; trimmed = false; session += 1
         limitHit = false; convertErrors = 0
         let mine = session
         lock.unlock()
@@ -114,7 +115,7 @@ final class Recorder {
     /// Main thread only, like `stop()`: that way no chunk is delivered after stopping.
     private func deliverChunk() {
         lock.lock()
-        let chunk = samples.count - delivered >= Recorder.chunkSeconds * 16000 ? Array(samples[delivered...]) : []
+        let chunk = samples.count - delivered >= Recorder.chunkSeconds * 16000 ? Audio(samples[delivered...]) : []
         delivered += chunk.count
         if total > Recorder.keepAllSeconds * 16000 {
             // It will no longer be transcribed whole: what was delivered is not needed (15 min would be ~57 MB).
@@ -128,7 +129,7 @@ final class Recorder {
 
     /// Stops the recording and immediately returns the total samples recorded, the whole recording (only if
     /// it lasts <= `keepAllSeconds`) and what `onChunk` has not yet delivered; the audio engine is released in the background.
-    func stop() -> (count: Int, all: [Float]?, rest: [Float]) {
+    func stop() -> (count: Int, all: Audio?, rest: Audio) {
         guard let engine else { return (0, nil, []) }
         self.engine = nil
         chunkTimer?.invalidate()
@@ -137,7 +138,7 @@ final class Recorder {
         session += 1
         let count = total
         let all = trimmed ? nil : samples
-        let rest = Array(samples[min(delivered, samples.count)...])
+        let rest = Audio(samples[min(delivered, samples.count)...])
         let errors = convertErrors
         samples = []
         delivered = 0
