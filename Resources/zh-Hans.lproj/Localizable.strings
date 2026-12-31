@@ -30,7 +30,7 @@
 "With AI" = "AI";
 "Stopped at the %d-minute limit" = "已达到 %d 分钟上限，已停止";
 "%d:%02d left" = "剩余 %d:%02d";
-"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle." = "在两次听写之间保持语音引擎运行，无需再次启动。使用 Apple 模型时约多占用 6 MB 内存，使用 Whistle 时约多占用 40 MB。";
+"Keeps the speech engine running between dictations, so it never has to start up again. Uses about 6 MB more memory with Apple's model, 40 MB with Whistle, 60–100 MB with TinyASR." = "在两次听写之间保持语音引擎运行，无需再次启动。使用 Apple 模型时约多占用 6 MB 内存，使用 Whistle 时约多占用 40 MB。使用 TinyASR 时约多占用 60–100 MB。";
 "Reading…" = "正在朗读…";
 "esc to stop" = "按 esc 停止";
 "Stop Reading" = "停止朗读";
@@ -98,9 +98,9 @@
 "Memory in use right now" = "当前使用的内存";
 "Microphone" = "麦克风";
 "Minimize" = "最小化";
-"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there." = "名字、品牌和行话。Whistle 以及 Apple 听写模型所转写的语言会使用它们；Apple 较新的模型（西班牙语、英语、法语等）暂时会忽略，请在那里使用替换。";
+"Names, brands and jargon. Whistle and the languages Apple transcribes with its dictation model use them; Apple's newer model (Spanish, English, French…) ignores them for now, so use replacements there. TinyASR ignores them too." = "名字、品牌和行话。Whistle 以及 Apple 听写模型所转写的语言会使用它们；Apple 较新的模型（西班牙语、英语、法语等）暂时会忽略，请在那里使用替换。TinyASR 也会忽略它们。";
 "Needed to paste the text where you type. Until then it's left on the clipboard." = "需要它才能把文本粘贴到你输入的位置。在此之前，文本会保留在剪贴板中。";
-"Once a day. It's the only time Silbo connects to the internet." = "每天一次。这是 Silbo 唯一联网的时候。";
+"Once a day. Apart from downloading models, it's the only time Silbo connects to the internet." = "每天一次。除下载模型外，这是 Silbo 唯一连接互联网的时候。";
 "Open Silbo when your Mac starts" = "Mac 启动时打开 Silbo";
 "Paste" = "粘贴";
 "Paste into apps" = "粘贴到 App";
@@ -157,3 +157,9 @@
 "With AI needs Apple Intelligence, which is turned off in System Settings." = "“AI”需要 Apple 智能，但它已在系统设置中关闭。";
 "With AI will be available once Apple Intelligence finishes downloading." = "Apple 智能下载完成后即可使用“AI”。";
 "Apple Intelligence isn't available on this Mac." = "此 Mac 上无法使用 Apple 智能。";
+"TinyASR is ready" = "TinyASR 已就绪";
+"Couldn't download TinyASR" = "无法下载 TinyASR";
+"Downloading TinyASR…" = "正在下载 TinyASR…";
+"Try Again" = "重试";
+"%d languages. Downloads 30–40 MB for each group of languages." = "支持 %d 种语言。每组语言需下载 30–40 MB。";
+"Silbo uses TinyASR. It downloads 30–40 MB for each group of languages." = "Silbo 使用 TinyASR。每组语言需下载 30–40 MB。";

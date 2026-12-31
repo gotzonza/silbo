@@ -8,6 +8,8 @@ enum IPC {
         case shortcutRecordingBegan // UI → menu bar: release the global shortcuts while one is being typed
         case shortcutRecordingEnded // UI → menu bar: register them again
         case checkForUpdates        // UI → menu bar (Sparkle lives there)
+        case downloadModel          // UI → menu bar: try the TinyASR download again
+        case modelDownloadFailed    // menu bar → UI
         case quitSilbo              // UI → menu bar
         case showSettings           // menu bar → UI, when it is already open
         case showOnboarding         // menu bar → UI

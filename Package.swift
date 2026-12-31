@@ -8,6 +8,9 @@ let cactusLink: [LinkerSetting] = [
     .linkedFramework("Accelerate"),
 ]
 
+// libtinyasr.a is in git, since upstream publishes no binaries: scripts/build-tinyasr.sh rebuilds it from source.
+let tinyasrLink: [LinkerSetting] = [.unsafeFlags(["-L", "vendor/tinyasr", "-ltinyasr"])]
+
 let package = Package(
     name: "silbo",
     platforms: [.macOS(.v14)],
@@ -16,6 +19,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "CCactus"),
+        .target(name: "CTinyASR"),
         // Pure logic shared by the app and its tests (text cleanup, segmentation, replacements, history).
         // The AppKit targets still compile in Swift 5 mode: Swift 6's runtime isolation checks would need
         // a careful audit of every GCD callback first.
@@ -27,12 +31,12 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        // Helper process for Whistle and Apple's model. It exits when its stdin closes.
+        // Helper process for Whistle, TinyASR and Apple's model. It exits when its stdin closes.
         .executableTarget(
             name: "silbo-engine",
-            dependencies: ["CCactus"],
+            dependencies: ["CCactus", "CTinyASR", "SilboCore"],
             swiftSettings: [.swiftLanguageMode(.v5)],
-            linkerSettings: cactusLink
+            linkerSettings: cactusLink + tinyasrLink
         ),
         .executableTarget(
             name: "silbo-probe",

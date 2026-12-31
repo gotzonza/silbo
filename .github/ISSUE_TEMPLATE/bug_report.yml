@@ -30,6 +30,7 @@ body:
       label: Model
       options:
         - Apple (SpeechTranscriber)
+        - TinyASR (Telegram)
         - Whistle (Cactus)
     validations:
       required: true

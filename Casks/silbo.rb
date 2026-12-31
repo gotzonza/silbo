@@ -25,6 +25,7 @@ cask "silbo" do
   uninstall quit: "dev.silbo.Silbo"
 
   zap trash: [
+    "~/Library/Application Support/Silbo",
     "~/Library/Caches/dev.silbo.Silbo",
     "~/Library/HTTPStorages/dev.silbo.Silbo",
     "~/Library/Preferences/dev.silbo.Silbo.plist",
