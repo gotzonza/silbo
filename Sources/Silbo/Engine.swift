@@ -78,7 +78,7 @@ final class Engine {
     // State of the dictation in progress (`queue` only): text of each segment in order (nil if it failed) and the
     // audio of the ones that failed, to retry them on close.
     private var parts: [String?] = []
-    private var failed: [Int: [Float]] = [:]
+    private var failed: [Int: Audio] = [:]
     /// Engine pinned when dictation starts: changing it in Settings midway doesn't split it across two engines.
     private var dictationModel: Model?
     /// Same for the custom vocabulary: editing it mid-dictation doesn't restart the engine.
@@ -110,7 +110,7 @@ final class Engine {
     // MARK: By segment (transcribe while speaking)
 
     /// Transcribes in the background a segment already closed (cut at a pause) of the dictation in progress.
-    func feed(_ segment: [Float], language: String) {
+    func feed(_ segment: Audio, language: String) {
         touch()
         queue.async { self.transcribePart(segment, language) }
     }
@@ -118,7 +118,7 @@ final class Engine {
     /// Closes the dictation: transcribes what's left, retries the segments that failed and joins them in order.
     /// `all` (the whole recording, only if short) is the last resort. Returns the text on the main
     /// thread.
-    func finish(rest: [Float], all: [Float]?, count: Int, language: String, completion: @escaping (String?) -> Void) {
+    func finish(rest: Audio, all: Audio?, count: Int, language: String, completion: @escaping (String?) -> Void) {
         cancelIdle()
         touch()
         queue.async {
@@ -158,7 +158,7 @@ final class Engine {
 
     /// Transcribes a segment and slots it into place; on failure, retries once (with the engine restarted
     /// if it had died) and, if it fails again, keeps it for another attempt on close. `queue` only.
-    private func transcribePart(_ pcm: [Float], _ language: String) {
+    private func transcribePart(_ pcm: Audio, _ language: String) {
         let index = parts.count
         let started = Date()
         var text = request(pcm, language)
@@ -181,7 +181,7 @@ final class Engine {
 
     /// Transcribes a segment of a file and waits for the text (retries once). Blocking: never call from the main
     /// thread. Call `beginDictation()` first to pin the engine; when the file is done, `endFile()`.
-    func transcribeNow(_ pcm: [Float], language: String) -> String? {
+    func transcribeNow(_ pcm: Audio, language: String) -> String? {
         touch()
         return queue.sync {
             if let text = request(pcm, language) { return text }
@@ -368,24 +368,31 @@ final class Engine {
         return readReply(r)
     }
 
-    private func request(_ pcm: [Float], _ language: String) -> String? {
+    private func request(_ pcm: Audio, _ language: String) -> String? {
         guard ensureRunning(language), let w = toChild, let r = fromChild else { return nil }
-        do { try w.write(contentsOf: Self.audioMessage(pcm, language)) } catch {
+        do {
+            try w.write(contentsOf: Self.audioHeader(pcm.count, language))
+            // Straight from the audio's own pages, without copying it into a message.
+            try pcm.withUnsafeBufferPointer { samples in
+                guard let base = samples.baseAddress else { return }
+                try w.write(contentsOf: Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: base),
+                                             count: samples.count * MemoryLayout<Float>.stride, deallocator: .none))
+            }
+        } catch {
             Log.engine.error("Could not send audio to the engine: \(error.localizedDescription, privacy: .public)"); stopProcess(); return nil
         }
         return readReply(r)
     }
 
-    /// Request in the format `silbo-engine` expects.
-    private static func audioMessage(_ pcm: [Float], _ language: String) -> Data {
+    /// Start of a request in the format `silbo-engine` expects; the samples follow.
+    private static func audioHeader(_ samples: Int, _ language: String) -> Data {
         let lang = Array(language.utf8)
         var req = Data()
         var langLen = UInt32(lang.count).littleEndian
-        var count = UInt32(pcm.count).littleEndian
+        var count = UInt32(samples).littleEndian
         withUnsafeBytes(of: &langLen) { req.append(contentsOf: $0) }
         req.append(contentsOf: lang)
         withUnsafeBytes(of: &count) { req.append(contentsOf: $0) }
-        pcm.withUnsafeBytes { req.append(contentsOf: $0) }
         return req
     }
 

@@ -19,12 +19,12 @@ private func silence(_ seconds: Double) -> [Float] {
 }
 
 /// Feeds audio one second at a time, like the recorder, and collects the segments that close.
-private func feed(_ audio: [Float], into s: inout Segmenter) -> [[Float]] {
-    var out: [[Float]] = []
+private func feed(_ audio: [Float], into s: inout Segmenter) -> [Audio] {
+    var out: [Audio] = []
     var i = 0
     while i < audio.count {
         let end = min(i + Segmenter.rate, audio.count)
-        if let seg = s.add(Array(audio[i..<end])) { out.append(seg) }
+        if let seg = s.add(Audio(audio[i..<end])) { out.append(seg) }
         i = end
     }
     return out
@@ -64,8 +64,8 @@ struct SegmenterTests {
     }
 
     @Test func levelsAreOnePerFrame() {
-        let levels = Segmenter.levels(speech(1))
+        let levels = Segmenter.levels(Audio(speech(1)))
         #expect(levels.count == Segmenter.rate / Segmenter.frame)
-        #expect(Segmenter.levels(silence(1)).allSatisfy { $0 < levels[0] - 20 })
+        #expect(Segmenter.levels(Audio(silence(1))).allSatisfy { $0 < levels[0] - 20 })
     }
 }

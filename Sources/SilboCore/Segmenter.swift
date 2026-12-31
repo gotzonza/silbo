@@ -11,21 +11,21 @@ public struct Segmenter {
     public static let pauseFrames = 15     // 300 ms of silence counts as a pause
     public static let longPauseFrames = 50 // 1 s: cut even if speech hasn't resumed yet
 
-    public private(set) var pending: [Float] = []
+    public private(set) var pending: Audio = []
 
     public init() {}
 
     /// Adds audio; returns a closed segment if one is ready to transcribe.
-    public mutating func add(_ samples: [Float]) -> [Float]? {
+    public mutating func add(_ samples: Audio) -> Audio? {
         pending += samples
         guard pending.count >= Self.minSeconds * Self.rate, let cut = cutPoint() else { return nil }
-        let segment = Array(pending[..<cut])
+        let segment = Audio(pending[..<cut])
         pending.removeFirst(cut)
         return segment
     }
 
     /// What is left unclosed (when the key is released).
-    public mutating func take() -> [Float] {
+    public mutating func take() -> Audio {
         defer { pending = [] }
         return pending
     }
@@ -63,11 +63,13 @@ public struct Segmenter {
     }
 
     /// Level in dB of each 20 ms fragment.
-    public static func levels(_ pcm: [Float]) -> [Float] {
-        (0..<(pcm.count / frame)).map { f in
-            var sum: Float = 0
-            for i in (f * frame)..<((f + 1) * frame) { sum += pcm[i] * pcm[i] }
-            return 10 * log10(max(sum / Float(frame), 1e-12))
+    public static func levels(_ audio: Audio) -> [Float] {
+        audio.withUnsafeBufferPointer { pcm in
+            (0..<(pcm.count / frame)).map { f in
+                var sum: Float = 0
+                for i in (f * frame)..<((f + 1) * frame) { sum += pcm[i] * pcm[i] }
+                return 10 * log10(max(sum / Float(frame), 1e-12))
+            }
         }
     }
 }

@@ -294,7 +294,7 @@ final class ModelPreparer: ObservableObject {
                 Thread.sleep(forTimeInterval: 0.5)
             }
             engine.beginDictation()
-            let text = engine.transcribeNow([Float](repeating: 0, count: 16000), language: language)
+            let text = engine.transcribeNow(Audio([Float](repeating: 0, count: 16000)), language: language)
             engine.endFile()
             DispatchQueue.main.async {
                 guard mine == self.generation else { return }

@@ -91,13 +91,13 @@ final class FileTranscriber: @unchecked Sendable {   // mutable state shared onl
         let started = Date()
         let total = max(duration * Double(Segmenter.rate), 1)
         var segmenter = Segmenter()
-        var buffer: [Float] = []
+        var buffer: Audio = []
         var consumed = 0   // samples already sent to the engine: the start of the next segment
         var read = 0
         var paragraphs: [Paragraph] = []
         var lost = 0
 
-        func send(_ pcm: [Float]) {
+        func send(_ pcm: Audio) {
             let start = TimeInterval(consumed) / Double(Segmenter.rate)
             consumed += pcm.count
             guard pcm.count >= Segmenter.rate * 3 / 10 else { return }   // < 0.3 s: nothing to transcribe
@@ -122,7 +122,7 @@ final class FileTranscriber: @unchecked Sendable {   // mutable state shared onl
             buffer += chunk
             // One second at a time, like the microphone: Segmenter re-analyzes the pending audio on every call.
             while buffer.count >= Segmenter.rate {
-                let second = Array(buffer.prefix(Segmenter.rate))
+                let second = Audio(buffer.prefix(Segmenter.rate))
                 buffer.removeFirst(Segmenter.rate)
                 if let segment = segmenter.add(second) { send(segment) }
             }
