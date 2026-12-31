@@ -178,6 +178,15 @@
   .row.me .val { color: var(--text); }
   .chart-note { font-size: 12.5px; color: var(--dim); margin-top: 20px; line-height: 1.5; }
 
+  /* Models */
+  .models { margin-top: 56px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+  .models table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15.5px; }
+  .models th, .models td { text-align: left; padding: 15px 24px; border-top: 1px solid var(--line); color: var(--muted); font-weight: 400; }
+  .models thead th { border-top: 0; padding: 24px; color: var(--text); font-size: 18px; font-weight: 650; vertical-align: top; }
+  .models thead td { border-top: 0; }
+  .models thead small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; font-weight: 400; }
+  .models td b { color: var(--text); font-weight: 650; }
+
   /* Features */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 56px; }
   .feat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; transition: border-color .2s, transform .2s; }
@@ -269,6 +278,7 @@
     <a class="brand" href="#"><img src="icon.png" alt="">Silbo</a>
     <div class="links">
       <a href="#how">How it works</a>
+      <a href="#models">Models</a>
       <a href="#memory">Memory</a>
       <a href="#features">Features</a>
       <a href="#install">Install</a>
@@ -338,6 +348,27 @@
   </div>
 </section>
 
+<section id="models">
+  <div class="wrap">
+    <div class="kicker grad-text">Models</div>
+    <h2>Three speech models. Pick yours.</h2>
+    <p class="sub">All of them run on your Mac. Switch whenever you like from the menu bar.</p>
+    <div class="models reveal" tabindex="0" role="region" aria-label="Comparison of the speech models">
+      <table>
+        <thead><tr><td></td><th scope="col">Apple<small>The default on macOS 26</small></th><th scope="col">TinyASR<small>Fastest, most languages</small></th><th scope="col">Whistle<small>Least memory</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Word errors, Spanish</th><td><b>4.5%</b></td><td>5.2%</td><td>9.0%</td></tr>
+          <tr><th scope="row">Speed</th><td>51× real time</td><td><b>97× real time</b></td><td>64× real time</td></tr>
+          <tr><th scope="row">Languages</th><td>44</td><td><b>78</b></td><td>7</td></tr>
+          <tr><th scope="row">Download</th><td>By macOS, once per language</td><td>30–40 MB per language group</td><td><b>None, built in</b></td></tr>
+          <tr><th scope="row">Needs</th><td>macOS 26</td><td>macOS 14</td><td>macOS 14</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="chart-note">M3 Pro, macOS 27.2, 67 recordings (13 minutes) of the FLEURS test set. A small sample: Apple and TinyASR are practically tied. <a href="https://github.com/gotzonza/silbo#models" style="text-decoration:underline">Full comparison</a></p>
+  </div>
+</section>
+
 <section id="memory">
   <div class="wrap mem">
     <div class="reveal">
@@ -370,7 +401,7 @@
       <div class="feat reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5"/></svg></div>
         <h3>Three speech models</h3>
-        <p>Apple's SpeechTranscriber, built into macOS 26 and later; TinyASR, an optional download for 78 languages; or Whistle, a 17&nbsp;MB model that comes built in. The last two also work on older macOS. Switch from the menu bar.</p>
+        <p>Apple's, TinyASR or Whistle. Choose by accuracy, languages or memory, and <a href="#models" style="text-decoration:underline">see how they compare</a>.</p>
       </div>
       <div class="feat reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
@@ -408,9 +439,9 @@
         <p>The model starts loading the moment you start talking, and long dictations are transcribed while you speak. Letting go only finishes the last few seconds.</p>
       </div>
       <div class="feat reveal">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 01-15.5 6.2M3 12a9 9 0 0115.5-6.2"/><path d="M21 4v5h-5M3 20v-5h5"/></svg></div>
-        <h3>Updates itself</h3>
-        <p>Signed updates through Sparkle, or <code>brew upgrade</code>. One small check a day, and you can turn it off.</p>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></div>
+        <h3>Read aloud</h3>
+        <p>Select text anywhere and press <code>fn⌃space</code> to hear it, with the voices already on your Mac.</p>
       </div>
     </div>
 
@@ -436,7 +467,7 @@
     <div class="install">
       <div class="inst reveal">
         <h3>Download</h3>
-        <p>Open the DMG and drag Silbo to Applications. Signed, notarized, and it keeps itself up to date.</p>
+        <p>Open the DMG and drag Silbo to Applications. Signed, notarized, and it keeps itself up to date (one small check a day, which you can turn off).</p>
         <a class="btn btn-primary" href="https://github.com/gotzonza/silbo/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
           Latest release
@@ -451,7 +482,7 @@
       </div>
       <div class="inst reveal">
         <h3>From source</h3>
-        <p>Needs Swift 6 (Xcode or the Command Line Tools). Builds the app and copies it to Applications.</p>
+        <p>Needs Xcode 26 or its Command Line Tools. Builds the app and copies it to Applications.</p>
         <pre><button class="copy" aria-label="Copy" data-copy="git clone https://github.com/gotzonza/silbo.git && cd silbo && ./install.sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button><span class="p">$ </span>git clone \
   https://github.com/gotzonza/silbo.git
 <span class="p">$ </span>cd silbo && ./install.sh</pre>
