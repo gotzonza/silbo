@@ -3,13 +3,11 @@ import SwiftUI
 
 /// App delegate of the settings/onboarding process (see `UIProcess`). Shows one window and quits when
 /// it closes, so the SwiftUI memory goes with it.
-final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class UIAppDelegate: NSObject, NSApplicationDelegate {
     /// Local notification asking the settings view to switch section (object: section raw value).
     static let showSection = Notification.Name("silbo.showSection")
     private var window: NSWindow?
     private var page: UIProcess.Page
-    /// Closing because the menu bar app quit, not because the person closed the window.
-    private var closingWithMenuBarApp = false
 
     init(page: UIProcess.Page) {
         self.page = page
@@ -26,19 +24,11 @@ final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         IPC.observe(.showOnboarding) { [weak self] in self?.show(.onboarding) }
-        IPC.observe(.menuBarAppQuit) { [weak self] in
-            self?.closingWithMenuBarApp = true
-            NSApp.terminate(nil)
-        }
+        IPC.observe(.menuBarAppQuit) { NSApp.terminate(nil) }
         show(page)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-
-    func windowWillClose(_ notification: Notification) {
-        // Closing it counts as skipping it; quitting Silbo halfway through shows it again next time.
-        if page == .onboarding, !closingWithMenuBarApp { Settings.onboarded = true }
-    }
 
     private func show(_ page: UIProcess.Page) {
         if let window, self.page == page {
@@ -62,6 +52,7 @@ final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500),
                          styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             w.contentViewController = NSHostingController(rootView: OnboardingView { [weak self] in
+                // Only its last step gets here: closing the window earlier shows it again on the next launch.
                 Settings.onboarded = true
                 self?.window?.close()
             })
@@ -70,12 +61,10 @@ final class UIAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w.isMovableByWindowBackground = true
         }
         w.isReleasedWhenClosed = false
-        w.delegate = self
         if w.frameAutosaveName.isEmpty || !w.setFrameUsingName(w.frameAutosaveName) { w.center() }
         window = w
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
-        old?.delegate = nil
         old?.close()
     }
 

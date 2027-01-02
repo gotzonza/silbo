@@ -133,7 +133,7 @@ enum Settings {
         set { UserDefaults.standard.set(newValue, forKey: "checkForUpdates"); notifyChanged() }
     }
 
-    /// The first-launch onboarding was completed (or skipped).
+    /// The first-launch onboarding was completed, up to its last step.
     static var onboarded: Bool {
         get { UserDefaults.standard.bool(forKey: "onboarded") }
         set { UserDefaults.standard.set(newValue, forKey: "onboarded") }
