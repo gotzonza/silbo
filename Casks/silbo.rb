@@ -4,8 +4,8 @@
 #   brew install --cask silbo
 # scripts/release.sh updates `version` and `sha256` on every release.
 cask "silbo" do
-  version "0.2.1"
-  sha256 "43051d05f04a30d631ed29bb9eefa5aa90c6c38d2055003ba3ec1b84f00f649e"
+  version "0.2.2"
+  sha256 "3b592c3089b8b0ebd9a1f62d10024b3ca9be0751f55548c12085afef7d9825d7"
 
   url "https://github.com/gotzonza/silbo/releases/download/v#{version}/Silbo-#{version}.dmg"
   name "Silbo"
