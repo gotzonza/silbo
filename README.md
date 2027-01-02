@@ -130,6 +130,7 @@ to Applications. It's signed and notarized by Apple, and updates itself.
 
 ```sh
 brew tap gotzonza/silbo https://github.com/gotzonza/silbo
+brew trust --cask gotzonza/silbo/silbo
 brew install --cask silbo
 ```
 

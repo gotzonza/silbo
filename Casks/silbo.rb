@@ -1,5 +1,6 @@
 # Homebrew cask. This repository doubles as a tap:
 #   brew tap gotzonza/silbo https://github.com/gotzonza/silbo
+#   brew trust --cask gotzonza/silbo/silbo
 #   brew install --cask silbo
 # scripts/release.sh updates `version` and `sha256` on every release.
 cask "silbo" do

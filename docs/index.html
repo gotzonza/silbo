@@ -301,7 +301,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
         Download for Mac
       </a>
-      <div class="cmd" data-copy="brew tap gotzonza/silbo https://github.com/gotzonza/silbo && brew install --cask silbo" title="Copy">
+      <div class="cmd" data-copy="brew tap gotzonza/silbo https://github.com/gotzonza/silbo && brew trust --cask gotzonza/silbo/silbo && brew install --cask silbo" title="Copy">
         <span><span class="p">$</span> brew install --cask silbo</span>
         <button aria-label="Copy Homebrew command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button>
       </div>
@@ -476,8 +476,9 @@
       <div class="inst reveal">
         <h3>Homebrew</h3>
         <p>This repository is also a tap. Update later with <code style="font:13px var(--mono)">brew upgrade</code>.</p>
-        <pre><button class="copy" aria-label="Copy" data-copy="brew tap gotzonza/silbo https://github.com/gotzonza/silbo && brew install --cask silbo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button><span class="p">$ </span>brew tap gotzonza/silbo \
+        <pre><button class="copy" aria-label="Copy" data-copy="brew tap gotzonza/silbo https://github.com/gotzonza/silbo && brew trust --cask gotzonza/silbo/silbo && brew install --cask silbo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button><span class="p">$ </span>brew tap gotzonza/silbo \
   https://github.com/gotzonza/silbo
+<span class="p">$ </span>brew trust --cask gotzonza/silbo/silbo
 <span class="p">$ </span>brew install --cask silbo</pre>
       </div>
       <div class="inst reveal">
